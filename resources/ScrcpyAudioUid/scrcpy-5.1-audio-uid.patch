@@ -1,0 +1,143 @@
+diff --git a/server/src/main/java/com/genymobile/scrcpy/Options.java b/server/src/main/java/com/genymobile/scrcpy/Options.java
+index f7572f9..6d367f5 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/Options.java
++++ b/server/src/main/java/com/genymobile/scrcpy/Options.java
+@@ -14,7 +14,9 @@ import com.genymobile.scrcpy.video.VideoCodec;
+ import com.genymobile.scrcpy.video.VideoSource;
+ import com.genymobile.scrcpy.wrappers.WindowManager;
+ 
++import android.content.pm.PackageManager;
+ import android.graphics.Rect;
++import android.os.Build;
+ import android.util.Pair;
+ 
+ import java.util.List;
+@@ -22,6 +24,8 @@ import java.util.Locale;
+ 
+ public class Options {
+ 
++    private static final String AUDIO_UIDS_VD_NAME_PREFIX = "ScrcpyPadAudio=";
++
+     private Ln.Level logLevel = Ln.Level.DEBUG;
+     private int scid = -1; // 31-bit non-negative value, or -1
+     private boolean video = true;
+@@ -33,6 +37,7 @@ public class Options {
+     private VideoSource videoSource = VideoSource.DISPLAY;
+     private AudioSource audioSource = AudioSource.OUTPUT;
+     private boolean audioDup;
++    private int[] audioMatchUids = new int[0];
+     private int videoBitRate = 8000000;
+     private int audioBitRate = 128000;
+     private float maxFps;
+@@ -132,6 +137,10 @@ public class Options {
+         return audioDup;
+     }
+ 
++    public int[] getAudioMatchUids() {
++        return audioMatchUids;
++    }
++
+     public int getVideoBitRate() {
+         return videoBitRate;
+     }
+@@ -539,7 +548,11 @@ public class Options {
+                     if (value.isEmpty()) {
+                         throw new IllegalArgumentException("vd_name must not be empty");
+                     }
+-                    options.vdName = value;
++                    if (value.startsWith(AUDIO_UIDS_VD_NAME_PREFIX)) {
++                        options.applyAudioMatchPackage(value.substring(AUDIO_UIDS_VD_NAME_PREFIX.length()));
++                    } else {
++                        options.vdName = value;
++                    }
+                     break;
+                 case "flex_display":
+                     options.flexDisplay = Boolean.parseBoolean(value);
+@@ -593,6 +606,23 @@ public class Options {
+         return options;
+     }
+ 
++    private void applyAudioMatchPackage(String packageName) {
++        if (packageName.isEmpty()) {
++            return;
++        }
++        try {
++            if (Build.VERSION.SDK_INT < AndroidVersions.API_24_ANDROID_7_0) {
++                return;
++            }
++            PackageManager pm = FakeContext.get().getPackageManager();
++            int uid = pm.getPackageUid(packageName, 0);
++            audioMatchUids = new int[] { uid };
++            Ln.i("ScrcpyPad audio isolation: package=" + packageName + " uid=" + uid);
++        } catch (Exception e) {
++            Ln.e("ScrcpyPad audio isolation: package not found: " + packageName, e);
++        }
++    }
++
+     private static Rect parseCrop(String crop) {
+         // input format: "width:height:x:y"
+         String[] tokens = crop.split(":");
+diff --git a/server/src/main/java/com/genymobile/scrcpy/Server.java b/server/src/main/java/com/genymobile/scrcpy/Server.java
+index 2843dda..35c86d7 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/Server.java
++++ b/server/src/main/java/com/genymobile/scrcpy/Server.java
+@@ -123,7 +123,7 @@ public final class Server {
+                 if (audioSource.isDirect()) {
+                     audioCapture = new AudioDirectCapture(audioSource);
+                 } else {
+-                    audioCapture = new AudioPlaybackCapture(options.getAudioDup());
++                    audioCapture = new AudioPlaybackCapture(options.getAudioDup(), options.getAudioMatchUids());
+                 }
+ 
+                 Streamer audioStreamer = new Streamer(connection.getAudioFd(), audioCodec, options.getSendStreamMeta(), options.getSendFrameMeta());
+diff --git a/server/src/main/java/com/genymobile/scrcpy/audio/AudioPlaybackCapture.java b/server/src/main/java/com/genymobile/scrcpy/audio/AudioPlaybackCapture.java
+index 687d347..384c687 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/audio/AudioPlaybackCapture.java
++++ b/server/src/main/java/com/genymobile/scrcpy/audio/AudioPlaybackCapture.java
+@@ -22,6 +22,7 @@ import java.util.List;
+ public final class AudioPlaybackCapture implements AudioCapture {
+ 
+     private final boolean keepPlayingOnDevice;
++    private final int[] matchUids;
+ 
+     private Class<?> audioPolicyClass; // android.media.audiopolicy.AudioPolicy.class
+     private Object audioPolicy; // instance of hidden class android.media.audiopolicy.AudioPolicy
+@@ -29,8 +30,9 @@ public final class AudioPlaybackCapture implements AudioCapture {
+     private AudioRecord recorder;
+     private AudioRecordReader reader;
+ 
+-    public AudioPlaybackCapture(boolean keepPlayingOnDevice) {
++    public AudioPlaybackCapture(boolean keepPlayingOnDevice, int[] matchUids) {
+         this.keepPlayingOnDevice = keepPlayingOnDevice;
++        this.matchUids = matchUids;
+     }
+ 
+     @TargetApi(AndroidVersions.API_26_ANDROID_8_0)
+@@ -74,13 +76,21 @@ public final class AudioPlaybackCapture implements AudioCapture {
+                 voiceCommunicationCaptureAllowedMethod.invoke(audioMixingRuleBuilder, true);
+             }
+ 
+-            int ruleMatchAttributeUsageConstant = audioMixingRuleClass.getField("RULE_MATCH_ATTRIBUTE_USAGE").getInt(null);
+             Method addMixRuleMethod = audioMixingRuleBuilderClass.getMethod("addMixRule", int.class, Object.class);
+-
+-            for (int usage : usages) {
+-                AudioAttributes attributes = new AudioAttributes.Builder().setUsage(usage).build();
+-                // audioMixingRuleBuilder.addMixRule(AudioMixingRule.RULE_MATCH_ATTRIBUTE_USAGE, attributes);
+-                addMixRuleMethod.invoke(audioMixingRuleBuilder, ruleMatchAttributeUsageConstant, attributes);
++            if (matchUids.length == 0) {
++                int ruleMatchAttributeUsageConstant = audioMixingRuleClass.getField("RULE_MATCH_ATTRIBUTE_USAGE").getInt(null);
++                for (int usage : usages) {
++                    AudioAttributes attributes = new AudioAttributes.Builder().setUsage(usage).build();
++                    // audioMixingRuleBuilder.addMixRule(AudioMixingRule.RULE_MATCH_ATTRIBUTE_USAGE, attributes);
++                    addMixRuleMethod.invoke(audioMixingRuleBuilder, ruleMatchAttributeUsageConstant, attributes);
++                }
++            } else {
++                // ScrcpyPad: only capture playback from the projected app's UID.
++                int ruleMatchUidConstant = audioMixingRuleClass.getField("RULE_MATCH_UID").getInt(null);
++                for (int uid : matchUids) {
++                    // audioMixingRuleBuilder.addMixRule(AudioMixingRule.RULE_MATCH_UID, uid);
++                    addMixRuleMethod.invoke(audioMixingRuleBuilder, ruleMatchUidConstant, uid);
++                }
+             }
+ 
+             // AudioMixingRule audioMixingRule = builder.build();

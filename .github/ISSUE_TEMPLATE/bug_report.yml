@@ -1,0 +1,64 @@
+name: Bug 报告（Bug Report）
+description: 报告 LinkMirror 或连接助手 App 的异常行为
+title: "[Bug] 简要描述问题"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量填写下面的信息。
+        **安全提示**：如果是安全漏洞（如可伪造指令控制他人电脑），请按 [SECURITY.md](https://github.com/DDtrium/LinkMirror/blob/main/SECURITY.md) 私密报告，不要发公开 Issue。
+  - type: dropdown
+    id: component
+    attributes:
+      label: 出问题的部分
+      options:
+        - 电脑端 LinkMirror.exe
+        - 连接助手 App（连镜助手）
+        - 电脑端与 App 之间的局域网协同 / 安全配对
+        - USB 有线连接
+        - Wi-Fi 无线连接 / 无线调试配对
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: 软件版本
+      description: 可在「关于 / 日志环境信息」或 App 内查看，GitHub Release 下载的版本号
+      options:
+        - v1.0
+        - 自行源码构建（main 分支最新）
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      placeholder: 例如：电脑 Windows 11 23H2；平板一加 Pad（OPD2101）Android 15，Root 模式
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 问题描述与复现步骤
+      description: 你做了什么操作？期望发生什么？实际发生了什么？
+      placeholder: |
+        1. 打开 LinkMirror，选择设备……
+        2. 点击……
+        3. 结果……
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或截图
+      description: |
+        推荐在电脑端打开「查看日志」→ 点击左上角「导出诊断报告」，把生成的脱敏 zip 上传到本 Issue（上传前可自行解压确认脱敏符合预期）。也可以直接贴相关日志片段或截图。
+      render: text
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 确认事项
+      options:
+        - label: 我已检查没有上传私钥、密码、Token 等敏感信息
+          required: true

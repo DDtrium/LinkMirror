@@ -1,0 +1,29 @@
+name: 功能建议（Feature Request）
+description: 提出新功能想法或体验改进建议
+title: "[Feature] 一句话概括你的想法"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么痛点？
+      description: 描述你在什么场景下遇到了不方便，而不仅仅是「想要某个按钮」
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 你希望的解决方案
+      placeholder: 描述希望的交互流程或效果；如果参考了其他软件（如 QtScrcpy / Scrcpy GUI），可以附上链接说明是哪一点
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 主要涉及哪一端？
+      options:
+        - 电脑端 LinkMirror.exe
+        - 连接助手 App（连镜助手）
+        - 两端协同
+    validations:
+      required: true

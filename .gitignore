@@ -1,0 +1,39 @@
+# Build outputs and downloaded runtimes (distributed via GitHub Releases, never git history)
+/build/
+/dist/
+/tools/
+/runtime/
+/release/
+*.exe.sha256
+
+# Design drafts & historical internal development logs (kept locally for author reference)
+/design-preview/
+/docs/archive/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# IDE / OS files
+.vs/
+.idea/
+.vscode/
+*.iml
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Signing keys & keystores — NEVER commit signing secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+android-connector/signing/
+
+# Local portable data & temporary artifacts
+ScrcpyManager-data/
+*.tmp
+*.log
+.ptc-repl-*

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私密报告（请勿发公开 Issue）
+    url: https://github.com/DDtrium/LinkMirror/security/advisories/new
+    about: 涉及局域网伪造控制、权限绕过、密钥泄露等问题，请走 GitHub Security Advisory 私下报告

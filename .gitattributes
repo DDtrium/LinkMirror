@@ -1,0 +1,17 @@
+# Normalize text line endings in repository; keep Windows batch scripts CRLF
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets: never apply text/CRLF conversions
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.dex binary
+*.jks binary
+*.zip binary
+resources/**/scrcpy-server binary
+resources/**/scrcpy-server-v5.1 binary

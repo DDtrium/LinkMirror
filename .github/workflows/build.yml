@@ -1,0 +1,108 @@
+name: Build
+
+"on":
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SCRCPY_VERSION: "5.1"
+  SCRCPY_WIN64_SHA256: "c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4"
+
+jobs:
+  build-windows:
+    name: Build Windows LinkMirror.exe
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Setup JDK 17 for cross-language Java vector tests
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run cross-language security and tool unit tests
+        shell: pwsh
+        run: python tests/run_tests.py
+
+      - name: Download and verify official scrcpy runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = Join-Path $env:RUNNER_TEMP "scrcpy-win64-v5.1.zip"
+          $url = "https://github.com/Genymobile/scrcpy/releases/download/v${env:SCRCPY_VERSION}/scrcpy-win64-v5.1.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:SCRCPY_WIN64_SHA256.ToLowerInvariant()) {
+            throw "Official scrcpy zip SHA256 mismatch: got $hash, expected $env:SCRCPY_WIN64_SHA256"
+          }
+          $dest = Join-Path $env:RUNNER_TEMP "scrcpy-runtime"
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          Write-Host "Scrcpy runtime extracted and verified to $dest\scrcpy-win64-v5.1"
+
+      - name: Build LinkMirror.exe
+        shell: pwsh
+        run: |
+          python build.py --scrcpy-dir "$env:RUNNER_TEMP\scrcpy-runtime\scrcpy-win64-v5.1"
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkMirror-win-x64
+          path: |
+            dist/LinkMirror.exe
+            dist/LinkMirror.exe.sha256
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android LinkMirrorConnector.apk
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK platform and build-tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdk = $env:ANDROID_HOME
+          if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
+          $sdkmanager = Join-Path $sdk "cmdline-tools\latest\bin\sdkmanager.bat"
+          if (-not (Test-Path $sdkmanager)) {
+            $sdkmanager = Get-ChildItem -Path $sdk -Recurse -Filter "sdkmanager.bat" | Select-Object -First 1 -ExpandProperty FullName
+          }
+          $cmd = "echo y| `"$sdkmanager`" --sdk_root=`"$sdk`" `"platforms;android-36`" `"build-tools;36.0.0`""
+          cmd /c $cmd
+          if ($LASTEXITCODE -ne 0) { throw "sdkmanager failed with exit code $LASTEXITCODE" }
+
+      - name: Build LinkMirrorConnector.apk
+        shell: pwsh
+        run: |
+          python android-connector/build_app.py --sdk $env:ANDROID_HOME
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkMirrorConnector-android-apk
+          path: |
+            dist/LinkMirrorConnector.apk
+            dist/LinkMirrorConnector.apk.sha256
+          if-no-files-found: error

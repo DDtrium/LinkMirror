@@ -1,0 +1,30 @@
+LinkMirror (连镜)
+Copyright 2026 DDtrium
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+------------------------------------------------------------------------
+Bundled third-party software attribution
+------------------------------------------------------------------------
+
+This product includes scrcpy (https://github.com/Genymobile/scrcpy),
+Copyright (C) Genymobile, Copyright (C) Romain Vimont,
+licensed under the Apache License, Version 2.0.
+
+Bundled scrcpy runtime is based on scrcpy 5.1. The scrcpy-server component
+is MODIFIED by LinkMirror to support per-application audio UID routing
+for virtual display app mirroring. The source patch and build notes are
+included in this repository under resources/ScrcpyAudioUid/
+(patch file: scrcpy-5.1-audio-uid.patch).
+
+See THIRD_PARTY_NOTICES.md for additional bundled native dependencies
+(ADB / Android platform-tools, FFmpeg, SDL, libusb).
