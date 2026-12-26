@@ -34,13 +34,7 @@ The **PC application never requires Root**. The companion app supports **Root au
 
 ## Screenshots
 
-| Main Workbench (Day) | Add Device (Pairing Wizard) |
-| --- | --- |
-| ![Main workbench](docs/images/pc-main-day.png) | ![Add device dialog](docs/images/pc-add-device.png) |
-
-| Settings & Scene Presets |
-| --- |
-| ![Settings page](docs/images/pc-settings-day.png) |
+![Main workbench (Day)](docs/images/pc-main-day.png)
 
 Both the desktop app and the companion app include a **Day / Night dual theme** (cloud-white day palette and deep-navy night palette, switchable via the `夜间模式` toggle at the top right and remembered automatically). Night-mode screenshots are omitted here.
 
@@ -72,8 +66,27 @@ Companion app's pairing dialog (displays the 6-digit code shown on the phone for
 - **Turn screen off after 3 minutes**: Automatically turns off the Android screen after 3 minutes of mirroring to save battery and heat while the PC stream stays live (`KEYCODE_SLEEP` only turns the screen off — never wakes it accidentally).
 - Always-on-top, `--stay-awake`, show touches, close-behavior options, with a preview-then-commit settings dialog that never writes unwanted changes.
 
-### 4. Built-in Window Controls, Toolbox & Batch Tasks
-- **Overlay toolbar & navigation bar**: Every mirror window has a rounded vertical toolbar (volume up, volume down, screen toggle, always-on-top, orientation, screenshot; draggable left/right and height-adjustable), plus a bottom navigation bar (recent / home / back on whole-screen windows).
+### 4. Built-in Window Controls (Floating Side Toolbar Highlight)
+
+**Every mirror window comes with a rounded floating vertical toolbar right beside it — control the phone without touching physical buttons or hunting for another window:**
+
+<table>
+  <tr>
+    <td width="76" align="center" valign="middle"><img src="docs/images/mirror-toolbar.png" width="48" alt="Floating mirror toolbar" /></td>
+    <td valign="middle">
+      <b>Top-to-bottom buttons (hover tooltips included; appearance follows day/night theme):</b><br/>
+      🔊 <b>Volume + / Volume -</b>: Adjust the phone/tablet media volume without pressing hardware buttons.<br/>
+      ⏻ <b>Screen Power</b>: <b>Turns the Android device's own screen on/off only</b> — the PC mirror stream stays live! Great for saving battery and heat while mirroring.<br/>
+      📌 <b>Always on Top</b>: Keeps this mirror window above other PC windows for side-by-side work.<br/>
+      🔄 <b>Rotate Landscape / Portrait</b>: Switch window orientation in one click.<br/>
+      📷 <b>Window Screenshot</b>: Save the current mirror window's picture instantly.<br/>
+      ≡ <b>Top ≡ Drag Handle</b>: Drag the handle to <b>freely reposition the whole toolbar</b> anywhere on your desktop (bounded to the screen work area).<br/>
+      <sub>Thoughtful detail: the toolbar is an <code>WS_EX_NOACTIVATE</code> non-activating window — <b>clicking its buttons never steals keyboard focus from the mirror window</b>.</sub>
+    </td>
+  </tr>
+</table>
+
+- **Bottom navigation bar**: Whole-screen mirror windows also have **Recents / Home / Back** buttons along the bottom for one-click Android navigation without touching the phone.
 - **Install APK / push files**: Use the toolbox or **drag and drop files directly into the main window**, with pre-flight device checks, overwrite confirmation, and path-traversal protection (restricted to safe folders under `/sdcard/`).
 - **Batch task center**: Batch whole-screen open/close, home, back, screenshot, and screen power actions with pre-flight triage, bounded concurrency (default 2), cancellation, and honest per-device result reporting.
   - Note: Because LinkMirror drives independent `scrcpy.exe` processes, it does **not** provide QtScrcpy-style pixel-level real-time input broadcasting to all phones simultaneously (see [`docs/ARCHITECTURE-REVIEW.md`](docs/ARCHITECTURE-REVIEW.md)).
