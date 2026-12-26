@@ -13,6 +13,8 @@
 [![Build](https://github.com/DDtrium/LinkMirror/actions/workflows/build.yml/badge.svg)](https://github.com/DDtrium/LinkMirror/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/DDtrium/LinkMirror.svg)](https://github.com/DDtrium/LinkMirror/releases)
 
+<p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
+
 </div>
 
 ---
@@ -30,32 +32,36 @@ LinkMirror 就是为这些场景设计的。电脑端程序本身**完全不需�
 
 ## 界面预览
 
-| 日间工作台 | 夜间工作台 |
+| 日间工作台 | 添加设备（配对向导） |
 | --- | --- |
-| ![日间主界面](docs/images/pc-main-day.png) | ![夜间主界面](docs/images/pc-main-night.png) |
+| ![日间主界面](docs/images/pc-main-day.png) | ![添加设备](docs/images/pc-add-device.png) |
 
-| 设置与场景预设 | 添加设备（配对向导） |
-| --- | --- |
-| ![设置页](docs/images/pc-settings-day.png) | ![添加网络设备](docs/images/pc-add-device.png) |
+| 设置与场景预设 |
+| --- |
+| ![设置页](docs/images/pc-settings-day.png) |
+
+> 支持**日夜间双主题**：电脑端与 App 均提供云白日间与深海军蓝夜间配色（点右上角「夜间模式」一键切换并自动记忆），预览仅展示日间界面。
 
 「连镜助手」App 采用底部三栏导航（**连接 / 遥控 / 设置**），手机端常用操作一屏直达，不用来回长滑：
 
-| 连接页（含链路安全配对入口） | 遥控页（投屏与电源集中一屏） | 夜间模式设置页 |
-| --- | --- | --- |
-| ![App 连接页](docs/images/app-connect-day.png) | ![App 遥控页](docs/images/app-remote-day.png) | ![App 夜间设置](docs/images/app-settings-night.png) |
+| 连接页（含链路安全配对入口） | 遥控页（投屏与电源集中一屏） |
+| --- | --- |
+| ![App 连接页](docs/images/app-connect-day.png) | ![App 遥控页](docs/images/app-remote-day.png) |
 
-App 端「链路安全」配对弹窗（出示本机 6 位配对码给电脑输入，配对成功后 1 秒自动关闭）：
+App 端「链路安全」配对弹窗（出示本机 6 位配对码给电脑输入，配对成功后 1 秒自动关闭；竖屏图缩小预览如下）：
 
-![App 三步引导配对弹窗](docs/images/app-pair-guide-day.png)
+<div align="center">
+<img src="docs/images/app-pair-guide-day.png" width="300" alt="App 配对码弹窗" />
+</div>
 
 ## 核心功能
 
 ### 1. 多形态连接：USB 有线 & Wi-Fi 无线
 - **USB 有线自动识别**：安卓设备开启 USB 调试并用数据线连上电脑、确认授权后，自动出现在设备列表并标记「USB 有线」，**无需开启 Wi-Fi 或网络 ADB** 即可投屏。
-- **USB 优先与切换**：同一设备同时连着 USB 和 Wi-Fi 时，默认优先走 USB 串口；工具箱支持一键「USB 切换为 Wi-Fi 无线」与「切回 USB 有线」。
+- **连接通道切换与同步**：工作台「连接通道」栏只显示当前真实通道，点右侧按钮即可在 USB 有线与 Wi-Fi 间切换；已连接后手机 App 与电脑按钮可互相切换并双向同步连接方式，初次连接则依据手机 App 当前选择的连接方式。未配对设备切到 Wi-Fi 时会提示需要先配对。
 - **Wi-Fi 两种配网方式**：
   - Root 设备装「连镜助手」App，选 Root 模式即可一键开启网络 ADB；
-  - 非 Root 设备支持 **Android 11+ 无线调试配对**（在「添加设备 → 无线调试配对」里直接填配对码，电脑自动执行 `adb pair` 和 `adb connect`，不用敲终端命令）。
+  - 非 Root 设备支持 **Android 11+ 无线调试配对**（在「添加设备」窗口点「手动配对（非 Root）」填入系统配对码，电脑自动执行 `adb pair` 和 `adb connect`，不用敲终端命令）。
 
 ### 2. 按应用独立窗口投屏（本项目的特色）
 - 点击应用网格里的图标，在电脑上为该 App 单独开一个虚拟显示窗口（`--new-display`），**不打断设备主屏上正在看的内容**。
@@ -219,7 +225,7 @@ LinkMirror/
 │   │   ├── MainActivity.java    # App 主界面与 Root/ADB、USB、配对、v2 加密通信逻辑
 │   │   ├── SecureEnvelope.java  # 与 C# 端字节级一致的信封与密码学实现
 │   │   ├── PairedPcStore.java   # App 私有目录的已配对电脑密钥存储
-│   │   └── ModeSyncReceiver.java # USB adb shell 专用连接模式同步桥（受签名级 DUMP 权限保护，不走局域网）
+│   │   ├── ModeSyncReceiver.java # USB adb shell 专用连接模式同步桥（受签名级 DUMP 权限保护，不走局域网）
 │   │   └── UsbNetworkTruth.java # USB 物理连接与局域网电脑连接真实状态判定（纯逻辑可单测）
 │   └── build_app.py             # 无 Gradle 的 aapt2 + javac + d8 + apksigner 构建脚本
 ├── helper/AppCatalog.java       # 跑在安卓 app_process 中的应用枚举辅助源码
@@ -242,7 +248,7 @@ LinkMirror/
 - **Q：配对码输入后提示“配对码已失效 / 已锁定”？**
   配对码 5 分钟过期、**配对成功一次即失效**，连续输错 5 次也会作废。给手机换新码时，在 App 配对弹窗点 **「换一个新的配对码」**（或重新点一次「开启连接」）就会生成一个新的 6 位配对码；配第二台电脑时同样出示一个新码即可。
 - **Q：连上了同一 Wi-Fi，但 App 搜不到电脑 IP / 配对超时？**
-  部分路由器开启了「AP 隔离 / 客户端隔离」，会拦截设备之间的广播包。请在 App 配对窗口的「电脑 IP」栏手动填写电脑的局域网 IPv4 地址（在电脑上运行 `ipconfig` 查看），并确认 Windows 防火墙允许 LinkMirror 通过专用网络通信。
+  部分路由器开启了「AP 隔离 / 客户端隔离」，会拦截设备之间的广播包。配对时由电脑主动向手机发包。若电脑搜不到手机或配对超时，请确认手机与电脑连在**同一局域网**、路由器未开启「AP 隔离 / 客户端隔离」，并允许 Windows 防火墙放行 LinkMirror 通过专用网络；如果列表只识别到手机 IP 没识别到端口，选中后会自动展开手动配对框供你补填端口。
 - **Q：App 点「USB 有线投屏」提示“电脑端未检测到数据线连接”？**
   说明这条指令已经通过加密通道送达电脑，但电脑上的 `adb devices` 没有发现该设备的 USB 串口。请检查数据线、USB 调试授权，以及设备是否只开启了「无线调试」而未开启「USB 调试」。
 - **Q：会不会被别人通过公网控制电脑？**
