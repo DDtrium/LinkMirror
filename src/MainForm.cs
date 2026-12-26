@@ -515,11 +515,12 @@ namespace ScrcpyManager
         private static extern IntPtr GetProcAddress(IntPtr hModule, string lpProcName);
         [DllImport("kernel32.dll")]
         private static extern bool FreeLibrary(IntPtr hModule);
-        public MainForm()
-        {
-            _config = ConfigStore.Load();
-            InitConnectorSecurity();
-            BuildUi();
+                public MainForm()
+                {
+                    _config = ConfigStore.Load();
+                    L10n.Init(_config.UiLanguage);
+                    InitConnectorSecurity();
+                    BuildUi();
             EnableMainFormDragDrop();
             _nightModeCheck.Checked = _config.NightMode;
             _detailLogCheck.Checked = _config.DetailedLogging;
@@ -927,8 +928,19 @@ namespace ScrcpyManager
             _nightModeCheck.Tag = "switch-header";
             nightGroup.Controls.Add(nightLabel);
             nightGroup.Controls.Add(_nightModeCheck);
-            headerTools.Controls.Add(nightGroup);
-            headerTools.BringToFront();
+                        headerTools.Controls.Add(nightGroup);
+                        ModernButton langBtn = MakeModernButton("EN", ModernButtonStyle.Outline, null, 9F, false);
+                        langBtn.Name = "uiLangSwitchButton";
+                        langBtn.AccessibleName = "切换语言 Language";
+                        langBtn.Size = new Size(58, 38);
+                        langBtn.Margin = new Padding(6, 0, 0, 0);
+                        langBtn.CornerRadius = 19;
+                        langBtn.Text = L10n.IsEnglish ? "中" : "EN";
+                        langBtn.Click += delegate { ToggleUiLanguage(); };
+                        headerTools.Controls.Add(langBtn);
+                        headerTools.Width = 324;
+                        L10n.StartAutoWatch();
+                        headerTools.BringToFront();
             _selectedLabel.Width = 300;
             TableLayoutPanel heroRow = new TableLayoutPanel();
             heroRow.Dock = DockStyle.Fill;
@@ -2262,7 +2274,8 @@ namespace ScrcpyManager
             bool chIsUsb = chBadge.IndexOf("USB", StringComparison.OrdinalIgnoreCase) >= 0 && chBadge.IndexOf("Wi-Fi", StringComparison.OrdinalIgnoreCase) < 0;
             using (Font badgeFont = new Font("Microsoft YaHei UI", 7.5F, FontStyle.Bold))
             {
-                Size measured = TextRenderer.MeasureText(g, chBadge, badgeFont);
+                                string chDraw = L10n.T(chBadge);
+                                Size measured = TextRenderer.MeasureText(g, chDraw, badgeFont);
                 float bw = Math.Min(maxTextW, measured.Width + 12);
                 RectangleF br = new RectangleF(textX, rect.Top + 51, Math.Max(24, bw), 20);
                 Color fill = chIsUsb
@@ -2273,7 +2286,7 @@ namespace ScrcpyManager
                     : (palette.Dark ? Color.FromArgb(110, 160, 255) : Color.FromArgb(43, 107, 255));
                 using (GraphicsPath bp = OverlayDrawing.Rounded(br, 9f))
                 using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, bp);
-                TextRenderer.DrawText(g, chBadge, badgeFont, Rectangle.Round(br), fg,
+                                TextRenderer.DrawText(g, chDraw, badgeFont, Rectangle.Round(br), fg,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
             }
             string stateText = dev != null ? GetDeviceStateText(dev.Id) : e.Item.SubItems[2].Text;
@@ -2285,7 +2298,7 @@ namespace ScrcpyManager
             }
             using (Font stateFont = new Font("Microsoft YaHei UI", 8F, FontStyle.Regular))
             {
-                TextRenderer.DrawText(g, stateText, stateFont, new Rectangle((int)(rect.Right - statusW + 5), (int)rect.Top, (int)statusW - 6, (int)rect.Height), stateColor,
+                                TextRenderer.DrawText(g, L10n.T(stateText), stateFont, new Rectangle((int)(rect.Right - statusW + 5), (int)rect.Top, (int)statusW - 6, (int)rect.Height), stateColor,
                     TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
             }
         }
@@ -3053,7 +3066,27 @@ namespace ScrcpyManager
             int idx = label.IndexOf('（');
             return idx > 0 ? label.Substring(0, idx) : label;
         }
-        private void UpdateUiState()
+                private void ToggleUiLanguage()
+        {
+            string next = L10n.IsEnglish ? "zh" : "en";
+            _config.UiLanguage = next;
+            L10n.IsEnglish = next == "en";
+            SaveConfigSafe("ui-lang");
+
+            Control[] found = Controls.Find("uiLangSwitchButton", true);
+            foreach (Control c in found)
+            {
+                c.Text = L10n.IsEnglish ? "中" : "EN";
+                try { c.Invalidate(); } catch { }
+            }
+
+            // Refresh dynamic text from logic state first, then apply display mapping in the same UI turn.
+            try { RebuildDeviceList(); } catch { }
+            try { RefreshConnectionBarUi(); } catch { }
+            try { UpdateUiState(); } catch { }
+            L10n.ApplyAllOpenForms();
+        }
+private void UpdateUiState()
         {
             if (_sizeCombo == null) return;
             DeviceConfig dev = GetSelectedDevice();
@@ -3129,6 +3162,7 @@ namespace ScrcpyManager
             _appFlow.Enabled = has;
             if (_deviceList != null && !_deviceList.IsDisposed) _deviceList.Invalidate();
             UpdateAppLoadingOverlay();
+                    if (L10n.IsEnglish) L10n.ApplyToTree(this);
         }
         private bool TryRefreshExistingAppTiles(DeviceConfig dev)
         {

@@ -341,6 +341,7 @@ namespace ScrcpyManager
         public bool ScanOnStartup { get; set; }
         public bool AutoOpenWholeOnOnline { get; set; }
         public bool NightMode { get; set; }
+                public string UiLanguage { get; set; }
         public bool DetailedLogging { get; set; }
         public bool CloseToTray { get; set; }
         public bool TrayIconPromotedOnce { get; set; }
@@ -353,7 +354,8 @@ namespace ScrcpyManager
             ScanOnStartup = true;
             AutoOpenWholeOnOnline = true;
             NightMode = false;
-            DetailedLogging = false;
+                        UiLanguage = "";
+                        DetailedLogging = false;
             CloseToTray = false;
             RequireConnectorAuth = true;
             Devices = new List<DeviceConfig>();

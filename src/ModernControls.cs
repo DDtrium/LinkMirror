@@ -549,7 +549,7 @@ namespace ScrcpyManager
                     g.FillEllipse(bloom2, Width / 3, Height - 30, 340, 200);
                 int btnTop = Math.Max(120, Height - 64);
                 // Tag pill (text starts 36px from left, full remaining width so 4 Chinese glyphs never clip)
-                RectangleF tagRect = new RectangleF(24, btnTop - 134, 116, 26);
+                RectangleF tagRect = new RectangleF(24, btnTop - 134, L10n.IsEnglish ? 136f : 116f, 26);
                 using (GraphicsPath tagPath = OverlayDrawing.Rounded(tagRect, 13f))
                 using (SolidBrush tagBg = new SolidBrush(Color.FromArgb(42, 255, 255, 255))) g.FillPath(tagBg, tagPath);
                 using (SolidBrush tileBlue = new SolidBrush(Color.FromArgb(37, 99, 235)))
@@ -560,23 +560,23 @@ namespace ScrcpyManager
                 }
                 using (Font tagFont = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold))
                 {
-                    TextRenderer.DrawText(g, "整机投屏", tagFont, new Rectangle((int)tagRect.Left + 36, (int)tagRect.Top, 72, 26),
+                    TextRenderer.DrawText(g, L10n.T("整机投屏"), tagFont, new Rectangle((int)tagRect.Left + 36, (int)tagRect.Top, (int)tagRect.Width - 40, 26),
                         Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                 }
                 using (Font titleFont = new Font("Microsoft YaHei UI", 19.5F, FontStyle.Bold))
                 using (SolidBrush titleBrush = new SolidBrush(Color.White))
                 {
-                    string title = MirrorOpen ? "整机投屏进行中\n窗口已在电脑打开" : "把设备屏幕\n带到电脑上";
-                    g.DrawString(title, titleFont, titleBrush, new PointF(23f, btnTop - 101));
+                                        string title = MirrorOpen ? "整机投屏进行中\n窗口已在电脑打开" : "把设备屏幕\n带到电脑上";
+                                        g.DrawString(L10n.T(title), titleFont, titleBrush, new PointF(23f, btnTop - 101));
                 }
                 using (Font descFont = new Font("Microsoft YaHei UI", 9.2F))
                 using (SolidBrush descBrush = new SolidBrush(Color.FromArgb(226, 238, 255)))
                 {
-                    string fpsText = CurrentMaxFps > 0 ? (CurrentMaxFps.ToString() + " fps") : "不限帧";
-                    string desc = MirrorOpen
-                        ? "键盘鼠标可直接操作；点击按钮可关闭整机窗口。"
-                        : ("低延迟镜像，键鼠直控 · 当前帧率上限 " + fpsText);
-                    g.DrawString(desc, descFont, descBrush, new PointF(24f, btnTop - 28));
+                                        string fpsText = CurrentMaxFps > 0 ? (CurrentMaxFps.ToString() + " fps") : L10n.T("不限帧");
+                                        string desc = MirrorOpen
+                                            ? "键盘鼠标可直接操作；点击按钮可关闭整机窗口。"
+                                            : ("低延迟镜像，键鼠直控 · 当前帧率上限 " + (L10n.IsEnglish && CurrentMaxFps <= 0 ? "Auto" : (CurrentMaxFps > 0 ? (CurrentMaxFps.ToString() + " fps") : "不限帧")));
+                                        g.DrawString(L10n.T(desc), descFont, descBrush, new PointF(24f, btnTop - 28));
                 }
                 // Right tablet illustration
                 float cx = Width - 150f;
@@ -603,7 +603,7 @@ namespace ScrcpyManager
                     using (Font smallFont = new Font("Microsoft YaHei UI", 6.5F, FontStyle.Regular))
                     using (SolidBrush subText = new SolidBrush(Color.FromArgb(90, 110, 155)))
                     {
-                        g.DrawString("主屏实时镜像", smallFont, subText, -83, -14);
+                        g.DrawString(L10n.T("主屏实时镜像"), smallFont, subText, -83, -14);
                     }
                     Color[] appColors = new Color[] {
                         Color.FromArgb(249, 115, 22), Color.FromArgb(234, 88, 12), Color.FromArgb(99, 102, 241), Color.FromArgb(250, 204, 21),
@@ -619,7 +619,7 @@ namespace ScrcpyManager
                     }
                     g.Restore(state);
                     // Floating connection pill
-                    string pillText = string.IsNullOrEmpty(DeviceOnlineText) ? "已连接" : DeviceOnlineText;
+                    string pillText = L10n.T(string.IsNullOrEmpty(DeviceOnlineText) ? "已连接" : DeviceOnlineText);
                     using (Font pillFont = new Font("Microsoft YaHei UI", 8F, FontStyle.Bold))
                     {
                         Size pillTextSize = TextRenderer.MeasureText(g, pillText, pillFont, new Size(200, 30), TextFormatFlags.NoPrefix);
@@ -633,7 +633,7 @@ namespace ScrcpyManager
                     // Bottom window chip
                     string shortDev = string.IsNullOrEmpty(DeviceName) ? "整机窗口" : DeviceName;
                     if (shortDev.Length > 10) shortDev = shortDev.Substring(0, 10);
-                    string chipText = shortDev + " · 整机投屏";
+                    string chipText = shortDev + " · " + L10n.T("整机投屏");
                     using (Font chipFont = new Font("Microsoft YaHei UI", 8F, FontStyle.Bold))
                     {
                         Size cs = TextRenderer.MeasureText(g, chipText, chipFont, new Size(260, 30), TextFormatFlags.NoPrefix);

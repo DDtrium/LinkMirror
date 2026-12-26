@@ -129,6 +129,14 @@ public class MainActivity extends Activity {
     private int COLOR_RED_STROKE;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
+        private TextView langSwitchLabel;
+        private final Runnable langWatchRunnable = new Runnable() {
+            @Override
+            public void run() {
+                applyLanguageOverlay();
+                uiHandler.postDelayed(this, 1500);
+            }
+        };
     private final AtomicBoolean busy = new AtomicBoolean(false);
     private volatile boolean destroyed = false;
     private boolean forceNoRoot = false;
@@ -301,8 +309,9 @@ private volatile long lastGuardRefreshAtMs = 0L;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        usbPreferWired = prefs.getBoolean("usb_prefer_wired", true);
+                prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                L10n.init(this, prefs);
+                usbPreferWired = prefs.getBoolean("usb_prefer_wired", true);
         currentTab = prefs.getInt("selected_tab", 0);
         lastObservedLocalIp = getWifiIp();
         pcStore = new PairedPcStore(this);
@@ -314,9 +323,12 @@ private volatile long lastGuardRefreshAtMs = 0L;
         connectionMode = prefs.getString(PREF_MODE, "");
         if (forceNoRoot) connectionMode = CHOICE_ADB;
         adbGuideDismissed = prefs.getBoolean(dismissKey(connectionMode), false);
-        buildUi();
-        updateIpText();
-        applyLiveUi();
+                buildUi();
+                updateIpText();
+                applyLiveUi();
+                applyLanguageOverlay();
+                uiHandler.removeCallbacks(langWatchRunnable);
+                uiHandler.postDelayed(langWatchRunnable, 1500);
                 startQueryResponder();
                 registerUsbReceiver();
                 registerInternalModeSyncReceiver();
@@ -844,7 +856,31 @@ private volatile long lastGuardRefreshAtMs = 0L;
                 if (darkModeSwitch != null) darkModeSwitch.toggle();
             }
         });
-        header.addView(darkPill, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)));
+                LinearLayout langPill = new LinearLayout(this);
+                langPill.setOrientation(LinearLayout.HORIZONTAL);
+                langPill.setGravity(Gravity.CENTER);
+                        langPill.setPadding(dp(12), dp(5), dp(12), dp(5));
+                        langPill.setMinimumWidth(dp(50));
+                langPill.setBackground(stateBackground(COLOR_CARD, COLOR_BLUE_SOFT, 22, 1, COLOR_BORDER));
+                langPill.setClickable(true);
+                langPill.setFocusable(true);
+                langSwitchLabel = makeText(L10n.isEn() ? "中" : "EN", 12, COLOR_ACCENT, true);
+                langPill.addView(langSwitchLabel, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                langPill.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        L10n.toggle();
+                        langSwitchLabel.setText(L10n.isEn() ? "中" : "EN");
+                        rebuildUiPreservingState();
+                        if (chooserVisible) renderModeChooser();
+                        applyLanguageOverlay();
+                        L10n.applyAll(MainActivity.this);
+                    }
+                });
+                LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40));
+                langLp.rightMargin = dp(8);
+                header.addView(langPill, langLp);
+                header.addView(darkPill, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)));
         root.addView(header, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         root.addView(pageHost, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         // 2. 连接状态 Hero 卡：蓝色渐变 + 胶囊徽标 + 在线圆点 + 胶囊按钮
@@ -1710,7 +1746,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         adbGuideDismissed = true;
         if (prefs != null) prefs.edit().putBoolean(dismissKey(connectionMode), true).apply();
         setGuideVisible(false);
-        Toast.makeText(this, "已收起引导，需要配对时可点「链路安全」", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, L10n.t("已收起引导，需要配对时可点「链路安全」"),  Toast.LENGTH_SHORT).show();
     }
     private boolean isPcLinkedFresh() {
         long linkedAt = pcLinkedAt;
@@ -1745,7 +1781,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
             try {
                 startActivity(new Intent(Settings.ACTION_SETTINGS));
             } catch (Exception ex2) {
-                Toast.makeText(this, "无法打开系统设置，请手动进入 设置 → 开发者选项", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, L10n.t("无法打开系统设置，请手动进入 设置 → 开发者选项"),  Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -1951,7 +1987,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         result.reason = "Wi-Fi ADB 手动模式";
         lastResult = result;
         renderResult(result);
-        Toast.makeText(this, "已选择 Wi-Fi 无线 · ADB 手动", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, L10n.t("已选择 Wi-Fi 无线 · ADB 手动"),  Toast.LENGTH_SHORT).show();
         scheduleStatusPoll(150);
     }
     private void closeLeftoverRootTcpPortAsync() {
@@ -1969,7 +2005,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
                             @Override
                             public void run() {
                                 if (destroyed || !isAdbMode()) return;
-                                Toast.makeText(MainActivity.this, "已自动关闭 Root 遗留的网络 ADB 端口（5555），避免与手动模式并存", Toast.LENGTH_LONG).show();
+                                Toast.makeText(MainActivity.this, L10n.t("已自动关闭 Root 遗留的网络 ADB 端口（5555），避免与手动模式并存"),  Toast.LENGTH_LONG).show();
                                 scheduleStatusPoll(300);
                             }
                         });
@@ -2047,7 +2083,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         result.reason = "USB 数据线模式";
         lastResult = result;
         renderResult(result);
-        Toast.makeText(this, "已选择 USB 数据线连接（有线）", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, L10n.t("已选择 USB 数据线连接（有线）"),  Toast.LENGTH_SHORT).show();
         scheduleStatusPoll(150);
     }
     private void chooseRootMode() {
@@ -2066,7 +2102,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         activePort = 0;
         connectionEpoch = 0L;
         lastResult = null;
-        Toast.makeText(this, "已选择 Root 自动模式，正在申请 root 权限…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, L10n.t("已选择 Root 自动模式，正在申请 root 权限…"),  Toast.LENGTH_SHORT).show();
         startEnsure();
     }
     private void enterAdbMode() {
@@ -2204,7 +2240,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         applyLiveUi();
         applyPcMirrorUi();
         if (!rootGranted) {
-        Toast.makeText(this, "已断开连接并解除本机配对（未获 Root，系统调试开关未改动）", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, L10n.t("已断开连接并解除本机配对（未获 Root，系统调试开关未改动）"),  Toast.LENGTH_LONG).show();
         return;
         }
         if (!busy.compareAndSet(false, true)) return;
@@ -2249,15 +2285,15 @@ private volatile long lastGuardRefreshAtMs = 0L;
         try {
             newPort = Integer.parseInt(raw);
         } catch (Exception ex) {
-            Toast.makeText(this, "请输入 1024–65535 的端口号", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("请输入 1024–65535 的端口号"),  Toast.LENGTH_SHORT).show();
             return;
         }
         if (newPort < MIN_PORT || newPort > MAX_PORT) {
-            Toast.makeText(this, "端口范围是 1024–65535", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("端口范围是 1024–65535"),  Toast.LENGTH_SHORT).show();
             return;
         }
         if (!rootGranted) {
-            Toast.makeText(this, "需要 root 才能设置网络 ADB 端口", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("需要 root 才能设置网络 ADB 端口"),  Toast.LENGTH_SHORT).show();
             return;
         }
         if (!busy.compareAndSet(false, true)) return;
@@ -2291,7 +2327,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         if (portInput != null) portInput.setText(String.valueOf(port));
         renderResult(result);
         if (result.mode == MODE_ROOT_OK) {
-            Toast.makeText(this, "已开启端口 " + port + "，等待电脑端自动连接", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("已开启端口 " + port + "，等待电脑端自动连接"),  Toast.LENGTH_SHORT).show();
             // Automatically pop up the pair-code dialog after 开启连接 succeeds so the user can directly read the 6-digit code.
             uiHandler.postDelayed(new Runnable() {
                 @Override
@@ -2302,9 +2338,9 @@ private volatile long lastGuardRefreshAtMs = 0L;
                 }
             }, 350);
         } else if (result.mode == MODE_DISCONNECTED) {
-            Toast.makeText(this, "已断开网络 ADB 与电脑投屏", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("已断开网络 ADB 与电脑投屏"),  Toast.LENGTH_SHORT).show();
         } else if (result.mode == MODE_ROOT_FAILED) {
-            Toast.makeText(this, result.reason.length() > 0 ? result.reason : "操作失败", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t(result.reason.length() > 0 ? result.reason : "操作失败"),  Toast.LENGTH_SHORT).show();
         }
         scheduleStatusPoll(250);
     }
@@ -2713,7 +2749,7 @@ pcMirrorOpen = false;
                     public void run() {
                         if (!destroyed) {
                             applyLiveUi();
-                            Toast.makeText(MainActivity.this, "电脑端已移除本设备并解除配对，可重新输入配对码连接", Toast.LENGTH_LONG).show();
+                            Toast.makeText(MainActivity.this, L10n.t("电脑端已移除本设备并解除配对，可重新输入配对码连接"),  Toast.LENGTH_LONG).show();
                             }
                             }
                             });
@@ -3043,7 +3079,7 @@ pcMirrorOpen = false;
                                         pcFullscreen = false;
                                         pcLinkedAt = 0L;
                                         applyLiveUi();
-                                        Toast.makeText(MainActivity.this, "已解除配对", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(MainActivity.this, L10n.t("已解除配对"),  Toast.LENGTH_SHORT).show();
                                     }
                                 });
                     }
@@ -3058,6 +3094,7 @@ pcMirrorOpen = false;
         dialog.setView(scrollView);
         dialog.setCanceledOnTouchOutside(true);
         dialog.show();
+                L10n.track(dialog);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -3099,7 +3136,7 @@ pcMirrorOpen = false;
             clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
             Toast.makeText(this, toastText, Toast.LENGTH_SHORT).show();
         } catch (Exception ex) {
-            Toast.makeText(this, "复制失败，请手动记录", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("复制失败，请手动记录"),  Toast.LENGTH_SHORT).show();
         }
     }
     private void dismissKeyboard() {
@@ -3293,7 +3330,7 @@ ensureRootAndApplyGuard(normalizePort(port), senderIp);
                     if (destroyed) return;
                     applyLiveUi();
                     refreshPhonePairCodeUi();
-                    Toast.makeText(MainActivity.this, "安全配对成功！本机防火墙已放行此电脑，可直接投屏", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, L10n.t("安全配对成功！本机防火墙已放行此电脑，可直接投屏"),  Toast.LENGTH_SHORT).show();
                                         final AlertDialog dlgToClose = pairCodeDialogRef;
                                         if (dlgToClose != null && dlgToClose.isShowing()) {
                                             uiHandler.postDelayed(new Runnable() {
@@ -3596,7 +3633,7 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
                                             try { onPairSuccess.run(); } catch (Exception ignored) {}
                                         }
                                         applyLiveUi();
-                                        Toast.makeText(MainActivity.this, "安全配对完成，已启用局域网加密控制", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(MainActivity.this, L10n.t("安全配对完成，已启用局域网加密控制"),  Toast.LENGTH_SHORT).show();
                                     }
                                 }, 550);
                                 socket.close();
@@ -3702,6 +3739,7 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         dialog.setView(outer);
         dialog.setCanceledOnTouchOutside(true);
         dialog.show();
+                L10n.track(dialog);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -3776,6 +3814,7 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         dialog.setView(outer);
         dialog.setCanceledOnTouchOutside(true);
         dialog.show();
+                L10n.track(dialog);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -3816,9 +3855,9 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
     }
     private void requestPcAction(String action) {
         if (!isPcLinkedFresh()) {
-            Toast.makeText(this, (pcStore != null && pcStore.hasAny())
+            Toast.makeText(this, L10n.t((pcStore != null && pcStore.hasAny())
                     ? "已配对电脑暂未响应，请确认电脑端 LinkMirror 正在运行"
-                    : "请先与电脑完成安全配对：点「链路安全」出示本机配对码给电脑输入", Toast.LENGTH_SHORT).show();
+                    : "请先与电脑完成安全配对：点「链路安全」出示本机配对码给电脑输入"),  Toast.LENGTH_SHORT).show();
             applyLiveUi();
             return;
         }
@@ -4255,9 +4294,10 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
             setRow(liveAdbdValue, "检测中…", COLOR_MUTED);
             setRow(livePortValue, "检测中…", COLOR_MUTED);
             setRow(livePcValue, "检测中…", COLOR_MUTED);
-            setRow(liveWirelessValue, "检测中…", COLOR_MUTED);
-            if (!chooserVisible) setGuideVisible(true);
-            return;
+                        setRow(liveWirelessValue, "检测中…", COLOR_MUTED);
+                        if (!chooserVisible) setGuideVisible(true);
+                        applyLanguageOverlay();
+                        return;
         }
         if (s.fromRoot) {
             setRow(liveDebugValue, s.adbEnabled ? "已开启" : "已关闭", s.adbEnabled ? COLOR_GREEN_TEXT : COLOR_AMBER_TEXT);
@@ -4283,9 +4323,14 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         }
         String wifiText = s.fromRoot ? (s.wireless ? "已开启" : "未开启") : "需 root 读取";
         int wifiColor = s.fromRoot && s.wireless ? COLOR_GREEN_TEXT : COLOR_MUTED;
-        setRow(liveWirelessValue, wifiText, wifiColor);
-        if (!chooserVisible) setGuideVisible(true);
-    }
+                setRow(liveWirelessValue, wifiText, wifiColor);
+                if (!chooserVisible) setGuideVisible(true);
+                applyLanguageOverlay();
+            }
+
+            private void applyLanguageOverlay() {
+                L10n.applyAll(this);
+            }
     private void refreshUsbHeroLiveText() {
         if (!isUsbMode() || statusText == null || chooserVisible || busy.get()) return;
         styleHeroBadge(HERO_PILL_BG, HERO_STROKE, HERO_TEXT);
