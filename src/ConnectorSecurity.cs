@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -109,29 +110,42 @@ namespace ScrcpyManager
             LoadStore();
         }
 
-        public void Start()
-        {
-            if (_disposed) return;
-            try
-            {
-                UdpClient client = new UdpClient(AddressFamily.InterNetwork);
-                // Exclusive binding prevents another local process from hijacking the pairing port.
-                client.Client.ExclusiveAddressUse = true;
-                client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
-                client.Client.Bind(new IPEndPoint(BindLoopbackOnly ? IPAddress.Loopback : IPAddress.Any, _port));
-                client.EnableBroadcast = true;
-                _udp = client;
-                _listenerThread = new Thread(ListenerLoop) { IsBackground = true, Name = "ConnectorSecurityListener" };
-                _listenerThread.Start();
-                _beaconTimer = new Timer(BeaconTick, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4));
-                WriteLog("Connector security listener started on UDP " + _port);
-            }
-            catch (Exception ex)
-            {
-                WriteLog("Connector security listener failed to bind UDP " + _port + ": " + ex.Message);
-                lock (_gate) { _pairNotice = "配对端口 " + _port + " 被占用，请重启 ScrcpyPad 后重试。"; }
-            }
-        }
+                [DllImport("kernel32.dll", SetLastError = true)]
+                private static extern bool SetHandleInformation(IntPtr hObject, uint dwMask, uint dwFlags);
+                private const uint HANDLE_FLAG_INHERIT = 0x00000001;
+
+                public void Start()
+                {
+                    if (_disposed) return;
+                    Exception lastError = null;
+                    for (int attempt = 0; attempt < 6 && !_disposed; attempt++)
+                    {
+                        try
+                        {
+                            UdpClient client = new UdpClient(AddressFamily.InterNetwork);
+                            // Mark socket non-inheritable so child processes (adb.exe, scrcpy.exe) never hold
+                            // our listening port open after LinkMirror exits.
+                            try { SetHandleInformation(client.Client.Handle, HANDLE_FLAG_INHERIT, 0); } catch { }
+                            client.Client.ExclusiveAddressUse = true;
+                            client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
+                            client.Client.Bind(new IPEndPoint(BindLoopbackOnly ? IPAddress.Loopback : IPAddress.Any, _port));
+                            client.EnableBroadcast = true;
+                            _udp = client;
+                            _listenerThread = new Thread(ListenerLoop) { IsBackground = true, Name = "ConnectorSecurityListener" };
+                            _listenerThread.Start();
+                            _beaconTimer = new Timer(BeaconTick, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4));
+                            WriteLog("Connector security listener started on UDP " + _port);
+                            return;
+                        }
+                        catch (Exception ex)
+                        {
+                            lastError = ex;
+                            Thread.Sleep(250);
+                        }
+                    }
+                    WriteLog("Connector security listener failed to bind UDP " + _port + ": " + (lastError != null ? lastError.Message : "unknown"));
+                    lock (_gate) { _pairNotice = "配对端口 " + _port + " 被占用，请重启 ScrcpyPad 后重试。"; }
+                }
 
         private void BeaconTick(object state)
         {

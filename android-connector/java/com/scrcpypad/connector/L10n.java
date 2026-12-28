@@ -40,6 +40,15 @@ public final class L10n {
     }
 
     static {
+        MAP.put("电脑端已移除本设备并解除配对，已关闭网络 ADB", "Removed and unpaired by PC — network ADB closed");
+        MAP.put("电脑端已移除本设备并解除配对，正在关闭网络 ADB…", "Removed and unpaired by PC — closing network ADB…");
+        MAP.put("未配对加密连接；请到「连接」页点上方「配对码」配对", "Not paired — tap Pair Code above on Connect tab to pair");
+        MAP.put("请先与电脑完成配对：点上方「配对码」出示本机配对码给电脑输入", "Pair with PC first — tap Pair Code above to show your code");
+        MAP.put("点上方「配对码」出示配对码给电脑。", "Tap Pair Code above to show pair code to PC.");
+        MAP.put("已收起引导，需要配对时可点上方「配对码」", "Guide hidden — tap Pair Code above anytime to pair");
+        MAP.put("USB 投屏免配对；手机遥控可点上方「配对码」选配。", "USB mirror needs no code; tap Pair Code above for remote control.");
+        MAP.put("USB 投屏免配对；手机遥控可在「配对码」选配。", "USB mirror needs no code; remote control is optional.");
+        MAP.put("• 手机选哪种连接方式，初次投屏就走哪种。\n• 点上方「配对码」出示配对码给电脑配对。\n• USB 插线直连免配对；断开连接会解除配对。\n• 整机窗口、全屏与电脑电源在「遥控」页操作。\n• 同一局域网使用更稳定，夜间模式在右上角。", "• Initial connection follows the mode chosen here.\n• Tap Pair Code above to show your code to the PC.\n• USB mirror needs no pairing; disconnect also unpairs.\n• Window, fullscreen & PC power controls are in Remote tab.\n• Same Wi-Fi is best; Night mode is at top right.");
         MAP.put("\n\n有 Root 权限时会一并关闭网络 ADB 端口并清空防火墙白名单；再次使用需重新配对或手动开启。", "\n\nWhen rooted, network ADB and firewall whitelist are also cleared. Re-pair or enable manually to use again.");
         MAP.put("\n不在同一局域网，不用时可断开连接。", "\nNot on the same LAN — disconnect when not in use.");
         MAP.put("\n可点击「重试自动连接」或切换为 ADB 手动模式。", "\nTap Retry or switch to Manual ADB mode.");
@@ -104,7 +113,7 @@ public final class L10n {
         MAP.put("adbd 状态：", "adbd status: ");
         MAP.put("root 已授权，但网络 ADB 未就绪。", "Root granted, but network ADB is not ready.");
         MAP.put("su 命令超时", "su command timed out");
-        MAP.put("• 手机选哪种连接方式，初次投屏就走哪种。\n• 点「链路安全」出示配对码给电脑配对。\n• USB 插线直连免配对；断开连接会解除配对。\n• 整机窗口、全屏与电脑电源在「遥控」页操作。\n• 同一局域网使用更稳定，夜间模式在右上角。", "• Initial connection follows the mode chosen here.\n• Tap Link Security to show a pair code for the PC.\n• USB mirror needs no pairing; disconnect also unpairs.\n• Window, fullscreen & PC power controls are in Remote tab.\n• Same Wi-Fi is best; Night mode is at top right.");
+        MAP.put("• 手机选哪种连接方式，初次投屏就走哪种。\n• 点「链路安全」出示配对码给电脑配对。\n• USB 插线直连免配对；断开连接会解除配对。\n• 整机窗口、全屏与电脑电源在「遥控」页操作。\n• 同一局域网使用更稳定，夜间模式在右上角。", "• Initial connection follows the mode chosen here.\n• Tap Pair code to show a pair code for the PC.\n• USB mirror needs no pairing; disconnect also unpairs.\n• Window, fullscreen & PC power controls are in Remote tab.\n• Same Wi-Fi is best; Night mode is at top right.");
         MAP.put("‹ 上一步", "‹ Back");
         MAP.put("✓ ADB 服务运行中（无线调试已开启）", "✓ ADB running (Wireless debugging on)");
         MAP.put("✓ USB 状态：数据线已连接 · USB ADB 已就绪（电脑可直接投屏）", "✓ USB connected & ADB ready (PC can mirror now)");
@@ -153,7 +162,7 @@ public final class L10n {
         MAP.put("已开启端口 ", "Port open ");
         MAP.put("已执行断开命令，但网络 ADB 端口仍未关闭。当前端口：", "Disconnect command sent, but port is still open. Current port: ");
         MAP.put("已授权 · SukiSU", "Granted · SukiSU");
-        MAP.put("已收起引导，需要配对时可点「链路安全」", "Guide hidden — tap Link Security anytime to pair");
+        MAP.put("已收起引导，需要配对时可点「链路安全」", "Guide hidden — tap Pair code anytime to pair");
         MAP.put("已断开投屏连接", "Disconnected");
         MAP.put("已断开网络 ADB 与电脑投屏", "Disconnected network ADB and mirror");
         MAP.put("已断开连接并解除本机配对（未获 Root，系统调试开关未改动）", "Disconnected and unpaired (no Root — system debug switch unchanged)");
@@ -233,7 +242,7 @@ public final class L10n {
         MAP.put("未连接数据线", "Cable not connected");
         MAP.put("未连接电脑", "No PC connected");
         MAP.put("未配对 · 点我配对", "Unpaired · Tap to pair");
-        MAP.put("未配对加密连接；请到「连接」页点「链路安全」配对", "Not paired — tap Link Security on Connect tab to pair");
+        MAP.put("未配对加密连接；请到「连接」页点「链路安全」配对", "Not paired — tap Pair code on Connect tab to pair");
         MAP.put("本机 Wi-Fi 地址", "Wi-Fi IP");
         MAP.put("本机网络 ADB 监听中", "Network ADB listening");
         MAP.put("检测中…", "Checking…");
@@ -255,7 +264,7 @@ public final class L10n {
         MAP.put("正在通过 SukiSU 检查并申请 root 权限…", "Requesting Root via SukiSU…");
         MAP.put("正在通过 SukiSU 检查并申请 root 权限；首次使用时请在设备上点「允许」。", "Requesting Root via SukiSU — tap Allow on device if prompted.");
         MAP.put("步骤 1 / 4", "Step 1 of 4");
-        MAP.put("点「链路安全」出示配对码给电脑。", "Tap Link Security to show pair code to PC.");
+        MAP.put("点「链路安全」出示配对码给电脑。", "Tap Pair code to show pair code to PC.");
         MAP.put("点击「换一个新的配对码」后，在电脑窗口②输入手机上的 6 位数字", "Tap Get a new pair code, then enter the 6 digits on PC");
         MAP.put("状态提示：若已打开无线调试，点「重新检测状态」可刷新", "If Wireless debug is on, tap Refresh Status to update");
         MAP.put("由系统分配 · 看无线调试页", "System assigned · See Wireless debug page");
@@ -342,7 +351,7 @@ public final class L10n {
         MAP.put("设置", "Settings");
         MAP.put("设置 → 关于手机 → 连点「版本号」7 次开启开发者模式，然后点「下一步」。", "Settings → About → tap Build number 7 times, then tap Next.");
         MAP.put("详情", "Details");
-        MAP.put("请先与电脑完成安全配对：点「链路安全」出示本机配对码给电脑输入", "Pair with PC first — tap Link Security to show code");
+        MAP.put("请先与电脑完成安全配对：点「链路安全」出示本机配对码给电脑输入", "Pair with PC first — tap Pair code to show code");
         MAP.put("请先在电脑上完成配对", "Complete pairing on PC first");
         MAP.put("请先开启投屏连接", "Start connection first");
         MAP.put("请在手机弹窗点「允许 USB 调试」。", "Tap Allow USB debugging on the prompt.");
@@ -369,7 +378,7 @@ public final class L10n {
         MAP.put("配对成功自动收起。", "Auto-hides after pairing.");
         MAP.put("配对成功！正在连接电脑端…", "Paired! Connecting to PC…");
         MAP.put("配对目标IP输入", "Target PC IP");
-        MAP.put("配对码", "Pair code");
+        MAP.put("配对码", "Pair Code");
         MAP.put("配对码准备中…", "Preparing pair code…");
         MAP.put("配对码已失效，请在电脑「添加设备」窗口②点「重新生成」获取新码", "Code expired — get a new code on PC or phone");
         MAP.put("配对码已过期，请点击「换一个新的配对码」", "Code expired — tap 'Get a new pair code'");
@@ -385,7 +394,7 @@ public final class L10n {
         MAP.put("重新检测状态", "Refresh Status");
         MAP.put("重试", "Retry");
         MAP.put("重试自动连接", "Retry");
-        MAP.put("链路安全", "Link security");
+        MAP.put("链路安全", "Pair code");
         MAP.put("错误次数过多，配对码已作废，请点下方按钮刷新", "Too many wrong attempts — code revoked, tap button below");
         MAP.put("需 root 读取", "Needs root");
         MAP.put("需要 root 才能设置网络 ADB 端口", "Root required to change network ADB port");

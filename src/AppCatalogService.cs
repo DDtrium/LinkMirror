@@ -388,7 +388,39 @@ namespace ScrcpyManager
 
         // ---------------- Main incremental fetch entry ----------------
 
-        public static List<AppInfo> FetchAndCache(string serial, string deviceId)
+                public static List<AppInfo> FetchAndCache(string serial, string deviceId)
+                {
+                    Exception lastErr = null;
+                    for (int attempt = 0; attempt < 3; attempt++)
+                    {
+                        try
+                        {
+                            return FetchAndCacheOnce(serial, deviceId);
+                        }
+                        catch (Exception ex)
+                        {
+                            lastErr = ex;
+                            string msg = ex.Message ?? "";
+                            bool transient = msg.IndexOf("offline", StringComparison.OrdinalIgnoreCase) >= 0
+                                || msg.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0
+                                || msg.IndexOf("feature set", StringComparison.OrdinalIgnoreCase) >= 0
+                                || msg.IndexOf("未找到", StringComparison.OrdinalIgnoreCase) >= 0
+                                || msg.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0
+                                || msg.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0;
+                            if (!transient || attempt == 2) throw;
+                            try
+                            {
+                                if (!string.IsNullOrEmpty(serial) && serial.IndexOf(':') > 0)
+                                    ProcessRunner.Run(RuntimeManager.AdbExe, "connect " + AdbService.Quote(serial), 4000, RuntimeManager.RuntimeDir);
+                            }
+                            catch { }
+                            Thread.Sleep(900);
+                        }
+                    }
+                    throw lastErr;
+                }
+
+                private static List<AppInfo> FetchAndCacheOnce(string serial, string deviceId)
         {
             lock (Gate)
             {

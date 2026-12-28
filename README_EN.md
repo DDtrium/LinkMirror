@@ -87,7 +87,7 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
 
 ### 5. LAN Security: Phone-Shows-Code Pairing, Firewall Whitelist & Two-Way Unbind
 - **Phone displays the code, PC types it** (`PAIR2` protocol):
-  - After tapping `Connect` on the phone, a **pair-code dialog pops up automatically** (or tap `Link security` in the status card to open it), showing a **6-digit one-time code** (valid for **5 minutes**, **invalidated after one use**, and **revoked after 5 wrong attempts**).
+  - Tap **`Pair Code`** on the phone's blue connection card to open the **pair-code dialog** (never auto-popped on connection), showing a **6-digit one-time code** (valid for **5 minutes**, **invalidated after one use**, and **revoked after 5 wrong attempts**).
   - On the PC click **`Add Device`** (bottom-left), select the phone in the candidate list, and type the 6 digits into **Section ② (`Enter pair code`)** and click `Pair`. Only after pairing succeeds does the device join the left-hand device list, and both dialogs close automatically.
   - Selecting an already-paired device hides Section ②; selecting a device whose port is not yet detected automatically expands the manual-pairing fields.
   - Non-Root Android 11+ wireless debugging can also be paired via **`Manual pair (non-Root)`** inside the Add Device dialog — LinkMirror runs `adb pair` and `adb connect` for you, auto-discovers the real connect port via mDNS, and never puts the pairing port in the connect-port field by mistake.
@@ -118,8 +118,8 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
 
 ### Download (Recommended)
 Get the latest files from [GitHub Releases](https://github.com/DDtrium/LinkMirror/releases):
-- **`LinkMirror-win-x64-v1.0.zip`**: Contains `LinkMirror.exe`, `LinkMirror.exe.sha256`, and an empty `ScrcpyManager-data/` folder. Unzip and run `LinkMirror.exe`. Settings, keys, and runtime cache are stored portably inside that sibling `ScrcpyManager-data/` directory (no registry writes). Verify integrity with `SHA256SUMS.txt` or the bundled `.sha256` file.
-- **`LinkMirrorConnector-v1.0.apk`** (optional): Install on phones/tablets that need one-tap network ADB or remote PC control.
+- **`LinkMirror-win-x64-v1.1.zip`**: Contains `LinkMirror.exe`, `LinkMirror.exe.sha256`, and an empty `ScrcpyManager-data/` folder. Unzip and run `LinkMirror.exe`. Settings, keys, and runtime cache are stored portably inside that sibling `ScrcpyManager-data/` directory (no registry writes). Verify integrity with `SHA256SUMS.txt` or the bundled `.sha256` file.
+- **`LinkMirrorConnector-v1.1.apk`** (optional): Install on phones/tablets that need one-tap network ADB or remote PC control.
 
 > **Windows SmartScreen**: The project does not use a paid code-signing certificate, so Windows may show a blue SmartScreen warning on first run. After verifying the file hash matches `SHA256SUMS.txt` from this repo's Release, click **"More info" → "Run anyway"**. On Android, allow installation from unknown sources only for this official APK.
 
@@ -131,10 +131,10 @@ Get the latest files from [GitHub Releases](https://github.com/DDtrium/LinkMirro
 3. LinkMirror lists the device with a `USB` badge. Click `Mirror Screen` or any app icon in the grid to mirror.
 
 #### Method B — Wi-Fi (Phone Shows Code, PC Types It)
-1. Install `LinkMirrorConnector-v1.0.apk` on the phone/tablet and open `LinkMirror`:
-   - **Root Auto (`Wi-Fi · Root Auto`)**: Grant Root (e.g. SukiSU) and tap `Connect` — it turns on network ADB and **automatically pops up the pair-code dialog**.
+1. Install `LinkMirrorConnector-v1.1.apk` on the phone/tablet and open `LinkMirror`:
+   - **Root Auto (`Wi-Fi · Root Auto`)**: Grant Root (e.g. SukiSU) and tap `Connect` — it turns on network ADB (no popup is shown automatically, and unpaired PCs never auto-connect via ADB).
    - **Manual ADB (`Wi-Fi · Manual ADB`, Root-free)**: Follow the in-app guide to enable system **Wireless debugging**. If you only need system ADB pairing first, use **`Manual pair (non-Root)`** inside the PC's Add Device dialog to enter the system's pairing code.
-2. On the phone, read the large **6-digit pair code** in the `LAN Secure Pairing` dialog (open anytime via `Link security`; tap `Get a new pair code` for a fresh code).
+2. On the phone, read the large **6-digit pair code** in the `LAN Secure Pairing` dialog (open via the `Pair Code` button on the connection card; tap `Get a new pair code` for a fresh code).
 3. On the PC click **`Add Device`** (bottom-left), select this phone in the candidate list, enter the 6 digits in **Section ②** and click **`Pair`**.
 4. Both dialogs close automatically and the device joins the left list. Click `Mirror Screen` or an app icon to start Wi-Fi mirroring, or use the companion app's `Remote` tab to control PC windows and power.
 

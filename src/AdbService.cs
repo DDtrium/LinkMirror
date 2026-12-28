@@ -165,12 +165,39 @@ namespace ScrcpyManager
             }
 
             if (state != "device" && state != "unauthorized") state = "offline";
-            probe.State = state;
-            if (state == "device") probe.Model = GetModel(serial);
-            return probe;
-        }
+                        probe.State = state;
+                        if (state == "device") probe.Model = GetModel(serial);
+                        return probe;
+                    }
 
-        public static EndpointProbe ProbeSerial(string serial, int waitMs)
+                    public static EndpointProbe ProbeTcpOnly(string host, int port, int timeoutMs)
+                    {
+                        // Discovery-only probe: NEVER executes "adb connect" on unpaired network endpoints.
+                        EndpointProbe probe = new EndpointProbe();
+                        probe.Host = host;
+                        probe.Port = port;
+                        probe.Serial = string.Format("{0}:{1}", host, port);
+                        probe.TcpOpen = TcpProbe(host, port, timeoutMs);
+                        probe.State = probe.TcpOpen ? "port_open" : "offline";
+                        probe.Model = "";
+                        if (probe.TcpOpen)
+                        {
+                            try
+                            {
+                                Dictionary<string, AdbDeviceInfo> devices = GetDevices();
+                                AdbDeviceInfo info;
+                                if (devices.TryGetValue(probe.Serial, out info) && info != null)
+                                {
+                                    if (info.State == "device" || info.State == "unauthorized") probe.State = info.State;
+                                    if (!string.IsNullOrEmpty(info.Model)) probe.Model = info.Model;
+                                }
+                            }
+                            catch { }
+                        }
+                        return probe;
+                    }
+
+                    public static EndpointProbe ProbeSerial(string serial, int waitMs)
         {
             EndpointProbe probe = new EndpointProbe();
             probe.Serial = serial ?? "";

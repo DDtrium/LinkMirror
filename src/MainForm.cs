@@ -428,7 +428,9 @@ namespace ScrcpyManager
         private readonly Dictionary<string, DateTime> _usbWlanIpLastQuery = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _autoUsbOnlyIds = new HashSet<string>(StringComparer.Ordinal);
         private volatile bool _usbIpQueryBusy;
-        private ContextMenuStrip _toolboxMenu;
+                private ToolboxPopupMenu _toolboxPopup;
+                private List<KeyValuePair<string, EventHandler>> _toolboxEntries;
+                private int _toolboxClosedAtTick = -10000;
         private SwitchCheckBox _turnScreenOffCheck;
         private SwitchCheckBox _stayAwakeCheck;
         private SwitchCheckBox _showTouchesCheck;
@@ -2872,9 +2874,17 @@ namespace ScrcpyManager
                 bool changed = tile.Loading != loading;
                 tile.Loading = loading;
                 tile.LoadingAngle = _loadingAngle;
-                if (loading || changed) tile.Invalidate();
-            }
-        }
+                                if (loading || changed) tile.Invalidate();
+                            }
+                            if (_startScreenButton != null && !_startScreenButton.IsDisposed)
+                            {
+                                bool screenLoading = dev != null && _appLaunchLoading.ContainsKey(ScreenKey(dev.Id));
+                                bool screenChanged = _startScreenButton.Loading != screenLoading;
+                                _startScreenButton.Loading = screenLoading;
+                                _startScreenButton.LoadingAngle = _loadingAngle;
+                                if (screenLoading || screenChanged) _startScreenButton.Invalidate();
+                            }
+                        }
         private void UpdateLoadingIndicators()
         {
             if (_appLaunchLoading.Count == 0) return;
@@ -2887,10 +2897,11 @@ namespace ScrcpyManager
                 int elapsed = unchecked(Environment.TickCount - item.Value);
                 ScrcpySession session;
                 bool ready = false;
-                if (!_sessions.TryGetValue(key, out session))
-                {
-                    ready = elapsed > 800;
-                }
+                                if (!_sessions.TryGetValue(key, out session))
+                                {
+                                    bool isScreenKey = key.StartsWith("screen:", StringComparison.OrdinalIgnoreCase);
+                                    ready = elapsed > (isScreenKey ? 15000 : 800);
+                                }
                 else if (session.Stopping)
                 {
                     ready = true;
@@ -3293,12 +3304,13 @@ private void UpdateUiState()
             if (_appCatalogSpinAngle >= 360f) _appCatalogSpinAngle -= 360f;
             _appLoadingOverlay.Angle = _appCatalogSpinAngle;
         }
-        private async Task ToggleWholeMirrorFromMainAsync()
-        {
-            try
-            {
-                DeviceConfig dev = GetSelectedDevice();
-                if (dev == null || IsBusy) return;
+                private async Task ToggleWholeMirrorFromMainAsync()
+                {
+                    try
+                    {
+                        DeviceConfig dev = GetSelectedDevice();
+                        if (dev == null || IsBusy) return;
+                        if (_startScreenButton != null && _startScreenButton.Loading) return;
                 string key = ScreenKey(dev.Id);
                 ScrcpySession session = GetSession(key);
                 if (session != null)
@@ -3703,7 +3715,7 @@ private void UpdateUiState()
                                 list.Add(AdbService.ProbeSerial(serial, 1800));
                             else
                             {
-                                EndpointProbe netProbe = AdbService.ProbeEndpoint(dev.Host, dev.Port, 1800);
+                                EndpointProbe netProbe = ProbeNetworkForStatus(dev, 1800);
                                 if (netProbe.State != "device" && !string.IsNullOrEmpty(dev.UsbSerial) && IsUsbDeviceOnline(dev))
                                     netProbe = AdbService.ProbeSerial(dev.UsbSerial, 1000);
                                 list.Add(netProbe);
@@ -3952,7 +3964,7 @@ private void UpdateUiState()
                     string effectiveProbeSerial = GetEffectiveSerial(dev);
                     EndpointProbe probe = usbLinkUp
                         ? await Task.Run(() => AdbService.ProbeSerial(effectiveProbeSerial, 1500))
-                        : await Task.Run(() => AdbService.ProbeEndpoint(dev.Host, dev.Port, 1600));
+                        : await Task.Run(() => ProbeNetworkForStatus(dev, 1600));
                     if (_closing) return;
                     if (IsBusy || _scanning) return;
                     if (GetSessionCountForDevice(dev.Id) > 0)
@@ -4253,7 +4265,7 @@ private void UpdateUiState()
             bool pureUsbTarget = UsbDeviceService.IsUsbSerial(targetSerial);
             EndpointProbe probe = await Task.Run(() => pureUsbTarget
                 ? AdbService.ProbeSerial(targetSerial, 2000)
-                : AdbService.ProbeEndpoint(dev.Host, dev.Port, 1600));
+                : ProbeNetworkForStatus(dev, 1600));
             if (_closing) return false;
             if (probe.State != "device" && !pureUsbTarget)
             {
@@ -4624,7 +4636,44 @@ private void UpdateUiState()
                 }
             }
         }
-        private void PollConnectedAdbDevicesIfDue()
+                private EndpointProbe ProbeNetworkForStatus(DeviceConfig dev, int waitMs)
+                {
+                    if (dev == null) return new EndpointProbe { State = "offline" };
+                    bool trusted = _security != null && _security.IsDeviceTrusted(dev);
+                    if (trusted) return AdbService.ProbeEndpoint(dev.Host, dev.Port, waitMs);
+                    // Never auto-connect unpaired network devices.
+                    return AdbService.ProbeTcpOnly(dev.Host, dev.Port, Math.Min(600, waitMs));
+                }
+
+                private void DisconnectDeviceAdbConnections(DeviceConfig dev)
+                {
+                    if (dev == null) return;
+                    HashSet<string> endpoints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(dev.Host) && dev.Port > 0)
+                            endpoints.Add(dev.Host.Trim() + ":" + dev.Port);
+                        string serial = GetEffectiveSerial(dev);
+                        if (!string.IsNullOrEmpty(serial) && !UsbDeviceService.IsUsbSerial(serial) && serial.IndexOf(':') > 0)
+                            endpoints.Add(serial.Trim());
+                    }
+                    catch { }
+                    if (endpoints.Count == 0) return;
+                    Task.Run(delegate
+                    {
+                        foreach (string ep in endpoints)
+                        {
+                            try
+                            {
+                                AdbService.Disconnect(ep);
+                                AppLog.Write("adb disconnect " + ep + " (unpair/remove device)");
+                            }
+                            catch { }
+                        }
+                    });
+                }
+
+                private void PollConnectedAdbDevicesIfDue()
         {
             if (_closing || _autoWatchBusy || IsBusy) return;
             DateTime now = DateTime.UtcNow;
@@ -4657,8 +4706,8 @@ private void UpdateUiState()
                     List<EndpointProbe> probes = new List<EndpointProbe>();
                     foreach (HostPort hostPort in open)
                     {
-                        EndpointProbe probe = AdbService.ProbeEndpoint(hostPort.Host, hostPort.Port, 1800);
-                        if (probe.State == "device" || probe.State == "unauthorized") probes.Add(probe);
+                                                EndpointProbe probe = AdbService.ProbeTcpOnly(hostPort.Host, hostPort.Port, 600);
+                                                if (probe.TcpOpen) probes.Add(probe);
                     }
                     return probes;
                 });
@@ -4668,9 +4717,9 @@ private void UpdateUiState()
                 {
                     DeviceConfig existing = FindDeviceByEndpoint(probe.Host, probe.Port);
                     DeviceUiState probeState = probe.State == "device" ? DeviceUiState.Online : DeviceUiState.Unauthorized;
-                    if (existing != null)
-                    {
-                        _states[existing.Id] = probeState;
+                                        if (existing != null)
+                                        {
+                                            if (probe.State != "port_open") _states[existing.Id] = probeState;
                         if (probe.State == "device" && !string.IsNullOrEmpty(probe.Model) && existing.Model != probe.Model)
                         {
                             existing.Model = probe.Model;
@@ -4738,10 +4787,11 @@ private void UpdateUiState()
                         SendRevokeTokensAsync(devHost, revokeTokens);
                     }
 
-                    private void RemoveDeviceLocalCleanup(DeviceConfig dev, string statusPrefix)
-                    {
-                        if (dev == null) return;
-                        StopAllSessionsForDevice(dev.Id);
+                                        private void RemoveDeviceLocalCleanup(DeviceConfig dev, string statusPrefix)
+                                        {
+                                            if (dev == null) return;
+                                            DisconnectDeviceAdbConnections(dev);
+                                            StopAllSessionsForDevice(dev.Id);
                         string name = dev.GetDisplayName();
                         _config.Devices.Remove(dev);
                         _screenOffDueUtc.Remove(dev.Id);
@@ -5170,7 +5220,7 @@ private void UpdateUiState()
             catch (Exception ex)
             {
                 refreshError = ex;
-                AppLog.Write("AppCatalog refresh failed: " + ex.ToString());
+                AppLog.Write("AppCatalog refresh failed: " + ex.Message + (_config != null && _config.DetailedLogging ? "\n" + ex.ToString() : ""));
                 _catalogErrors[dev.Id] = ex.Message;
                 if (newIconsBuilt != null)
                 {
@@ -5279,7 +5329,37 @@ private void UpdateUiState()
             }
         }
 
-        private ScrcpySession LaunchScrcpySession(DeviceConfig dev, string kind, AppInfo app, string key, string serialOverride = null, bool forceSoftwareEncoder = false, int maxSizeOverride = 0)
+                private static void NormalizeDuplicateProxyEnvKeys()
+                {
+                    // .NET Framework 4.8 ProcessStartInfo.EnvironmentVariables throws ArgumentException
+                    // when the parent shell environment has both NO_PROXY and no_proxy (or HTTP_PROXY/http_proxy).
+                    // Normalize only this process's in-memory environment block (never touches system/user settings).
+                    string[] bases = new string[] { "http_proxy", "https_proxy", "no_proxy", "all_proxy" };
+                    foreach (string b in bases)
+                    {
+                        try
+                        {
+                            string upper = b.ToUpperInvariant();
+                            string valUpper = Environment.GetEnvironmentVariable(upper);
+                            string valLower = Environment.GetEnvironmentVariable(b);
+                            string keep = !string.IsNullOrEmpty(valUpper) ? valUpper : valLower;
+                            if (string.IsNullOrEmpty(valUpper) || string.IsNullOrEmpty(valLower))
+                            {
+                                if (valUpper != null) Environment.SetEnvironmentVariable(b, null);
+                                else Environment.SetEnvironmentVariable(upper, null);
+                            }
+                            else
+                            {
+                                Environment.SetEnvironmentVariable(upper, null);
+                                Environment.SetEnvironmentVariable(b, null);
+                            }
+                            if (!string.IsNullOrEmpty(keep)) Environment.SetEnvironmentVariable(upper, keep);
+                        }
+                        catch { }
+                    }
+                }
+
+                private ScrcpySession LaunchScrcpySession(DeviceConfig dev, string kind, AppInfo app, string key, string serialOverride = null, bool forceSoftwareEncoder = false, int maxSizeOverride = 0)
         {
             bool preferLandscape = kind == "app" && app != null && dev.IsAppLandscapePreferred(app.Package);
             string serial = !string.IsNullOrEmpty(serialOverride) ? serialOverride : GetEffectiveSerial(dev);
@@ -5338,8 +5418,9 @@ private void UpdateUiState()
             ProcessStartInfo info = new ProcessStartInfo();
             info.FileName = RuntimeManager.ScrcpyExe;
             info.Arguments = argString;
-            info.WorkingDirectory = RuntimeManager.RuntimeDir;
-            info.EnvironmentVariables["SCRCPY_ICON_DIR"] = Path.Combine(RuntimeManager.RuntimeDir, "icons");
+                        info.WorkingDirectory = RuntimeManager.RuntimeDir;
+                        NormalizeDuplicateProxyEnvKeys();
+                        info.EnvironmentVariables["SCRCPY_ICON_DIR"] = Path.Combine(RuntimeManager.RuntimeDir, "icons");
             info.UseShellExecute = false;
             info.CreateNoWindow = true;
             info.RedirectStandardOutput = true;
@@ -5736,8 +5817,11 @@ private void UpdateUiState()
                         SetStatus("设备未配对，需配对后才能通过 Wi-Fi 连接");
                         return false;
                         }
-                        await EnsureWirelessAdbOpenAsync(dev, serialOverride);
-                        if (kind == "app" && app != null) BeginAppLoading(key);
+                                                await EnsureWirelessAdbOpenAsync(dev, serialOverride);
+                                                if (kind == "app" || kind == "screen")
+                                                {
+                                                    if (!_appLaunchLoading.ContainsKey(key)) BeginAppLoading(key);
+                                                }
                 ScrcpySession session = LaunchScrcpySession(dev, kind, app, key, serialOverride);
                 _sessions[key] = session;
                 if (kind == "screen") _autoOpenDone.Add(dev.Id);
@@ -5812,17 +5896,20 @@ private void UpdateUiState()
                     SetStatus("已显示整机投屏窗口。");
                     return;
                 }
-                if (!await EnsureDeviceOnlineAsync(dev)) return;
-                if (_sessions.ContainsKey(key)) { ActivateSessionWindow(key); return; }
-                SaveConfigSafe("pre-start");
+                                BeginAppLoading(key);
+                                if (!await EnsureDeviceOnlineAsync(dev)) { EndAppLoading(key); return; }
+                                if (_closing || IsDisposed) { EndAppLoading(key); return; }
+                                if (_sessions.ContainsKey(key)) { ActivateSessionWindow(key); EndAppLoading(key); return; }
+                                SaveConfigSafe("pre-start");
                 await StartSessionAndVerifyAsync(dev, "screen", null, key);
                 if (_sessions.ContainsKey(key)) await ActivateSessionWindowReliablyAsync(key);
             }
-            catch (Exception ex)
-            {
-                AppLog.Write("StartOrActivateWholeAsync failed: " + ex.ToString());
-                SetStatus("操作失败：" + ex.Message);
-            }
+                        catch (Exception ex)
+                        {
+                            AppLog.Write("StartOrActivateWholeAsync failed: " + ex.ToString());
+                            try { DeviceConfig d = GetSelectedDevice(); if (d != null) EndAppLoading(ScreenKey(d.Id)); } catch { }
+                            SetStatus("操作失败：" + ex.Message);
+                        }
         }
         private async Task OpenOrActivateAppAsync(DeviceConfig dev, AppInfo app)
         {
@@ -8071,37 +8158,49 @@ private void UpdateUiState()
             AppLog.Write("Applied scene preset: " + presetKey);
         }
 
-        private void BuildToolboxMenu(ModernButton anchor)
-        {
-            _toolboxMenu = new ContextMenuStrip();
-            _toolboxMenu.Font = new Font("Microsoft YaHei UI", 9F);
-            AddToolMenuItem("安装 APK 到设备…", delegate { ShowInstallApkDialog(null); });
-            AddToolMenuItem("推送文件到设备…", delegate { ShowPushFilesDialog(null); });
-            _toolboxMenu.Items.Add(new ToolStripSeparator());
-            AddToolMenuItem("批量操作（预检 + 逐台报告）…", delegate { ShowBatchActionsDialog(); });
-            _toolboxMenu.Items.Add(new ToolStripSeparator());
-            AddToolMenuItem("Boss 键隐藏/恢复全部窗口 (Ctrl+Shift+B)", delegate { ToggleBossMode(); });
-            AddToolMenuItem("导出脱敏诊断报告 (zip)…", delegate { ExportDiagnosticsInteractive(); });
-            _toolboxMenu.Opening += delegate { ApplyToolboxMenuTheme(); };
-            anchor.Click += delegate
-            {
-                ApplyToolboxMenuTheme();
-                _toolboxMenu.Show(anchor, new Point(0, anchor.Height + 4));
-            };
-        }
+                private void BuildToolboxMenu(ModernButton anchor)
+                {
+                    _toolboxEntries = new List<KeyValuePair<string, EventHandler>>();
+                    AddToolMenuEntry("安装 APK 到设备…", delegate { ShowInstallApkDialog(null); });
+                    AddToolMenuEntry("推送文件到设备…", delegate { ShowPushFilesDialog(null); });
+                    AddToolMenuEntry(null, null); // separator
+                    AddToolMenuEntry("批量操作（预检 + 逐台报告）…", delegate { ShowBatchActionsDialog(); });
+                    AddToolMenuEntry(null, null); // separator
+                    AddToolMenuEntry("Boss 键隐藏/恢复全部窗口 (Ctrl+Shift+B)", delegate { ToggleBossMode(); });
+                    AddToolMenuEntry("导出脱敏诊断报告 (zip)…", delegate { ExportDiagnosticsInteractive(); });
 
-        private void AddToolMenuItem(string text, EventHandler handler)
-        {
-            ToolStripMenuItem mi = new ToolStripMenuItem(text);
-            mi.Click += handler;
-            _toolboxMenu.Items.Add(mi);
-        }
+                    anchor.Click += delegate
+                    {
+                        // If popup just closed due to losing focus to this very click, don't immediately reopen it.
+                        if (Environment.TickCount - _toolboxClosedAtTick < 250) return;
+                        if (_toolboxPopup != null && !_toolboxPopup.IsDisposed)
+                        {
+                            try { _toolboxPopup.Close(); } catch { }
+                            _toolboxPopup = null;
+                            return;
+                        }
+                        bool dark = _config != null && _config.NightMode;
+                        ToolboxPopupMenu pop = new ToolboxPopupMenu(dark);
+                        foreach (KeyValuePair<string, EventHandler> entry in _toolboxEntries)
+                        {
+                            if (entry.Key == null) pop.AddSeparator();
+                            else pop.AddItem(entry.Key, entry.Value);
+                        }
+                        pop.FormClosed += delegate
+                        {
+                            _toolboxClosedAtTick = Environment.TickCount;
+                            _toolboxPopup = null;
+                        };
+                        _toolboxPopup = pop;
+                        pop.ShowNear(anchor, this);
+                    };
+                }
 
-        private void ApplyToolboxMenuTheme()
-        {
-            bool dark = _config != null && _config.NightMode;
-            ModernMenuStyle.Apply(_toolboxMenu, dark);
-        }
+                private void AddToolMenuEntry(string text, EventHandler handler)
+                {
+                    if (_toolboxEntries == null) _toolboxEntries = new List<KeyValuePair<string, EventHandler>>();
+                    _toolboxEntries.Add(new KeyValuePair<string, EventHandler>(text, handler));
+                }
 
         private async void FinishManualAddDevice(string host, int port, string name)
         {
@@ -8209,8 +8308,8 @@ private void UpdateUiState()
                             List<HostPort> open = DeviceDiscovery.FindOpenHostPortsAsync(addresses, ports, 700).GetAwaiter().GetResult();
                             foreach (HostPort hp in open)
                             {
-                                EndpointProbe probe = AdbService.ProbeEndpoint(hp.Host, hp.Port, 1500);
-                                if (probe.State != "device" && probe.State != "unauthorized") continue;
+                                                                EndpointProbe probe = AdbService.ProbeTcpOnly(hp.Host, hp.Port, 600);
+                                                                if (!probe.TcpOpen) continue;
                                 string key = hp.Host + ":" + hp.Port;
                                 PairCandidateDevice c;
                                 if (!merged.TryGetValue(key, out c))
@@ -8834,9 +8933,9 @@ private void UpdateUiState()
             {
                 string wifiIp = !string.IsNullOrEmpty(dev.Host) ? dev.Host : GetCachedUsbWlanIp(dev.UsbSerial);
                 int connectedPort = -1;
-                if (!string.IsNullOrEmpty(wifiIp))
-                {
-                    List<int> candidatePorts = new List<int>();
+                                if (!string.IsNullOrEmpty(wifiIp) && _security != null && _security.IsDeviceTrusted(dev))
+                                {
+                                    List<int> candidatePorts = new List<int>();
                     if (dev.Port >= 1024 && dev.Port <= 65535) candidatePorts.Add(dev.Port);
                     if (!candidatePorts.Contains(5555)) candidatePorts.Add(5555);
 
@@ -8954,7 +9053,7 @@ private void UpdateUiState()
                     foreach (ScrcpySession s in _sessions.Values)
                         sessions.Add("kind=" + s.Kind + " serialType=" + (UsbDeviceService.IsUsbSerial(s.Serial) ? "USB" : "Network") + " pid=" + (s.Process != null ? s.Process.Id : 0));
                     string extraInfo = "scrcpy version: " + QueryVersionSafe(RuntimeManager.ScrcpyExe) + "; adb version: " + QueryVersionSafe(RuntimeManager.AdbExe);
-                    string written = DiagnosticsService.ExportDiagnosticZip(sfd.FileName, "1.0", _config, _config.Devices, sessions, extraInfo);
+                    string written = DiagnosticsService.ExportDiagnosticZip(sfd.FileName, "1.1", _config, _config.Devices, sessions, extraInfo);
                     SetStatus("诊断报告已导出：" + written);
                     MessageBox.Show(this, "诊断报告已导出：\n" + written + "\n\n已自动打码内网 IP、Windows 用户名、USB 序列号与配对密钥字段。\n上传到 GitHub Issue 前你可以先解压看一眼内容。",
                         "导出完成", MessageBoxButtons.OK, MessageBoxIcon.Information);

@@ -216,8 +216,15 @@ namespace ScrcpyManager
         private Color _surfaceColor = Color.Empty;
         private bool _hover;
         private bool _pressed;
-        private bool _nightMode;
-        public ModernButtonStyle Variant
+                private bool _nightMode;
+                private bool _loading;
+                public bool Loading
+                {
+                    get { return _loading; }
+                    set { if (_loading != value) { _loading = value; Invalidate(); } }
+                }
+                public float LoadingAngle { get; set; }
+                public ModernButtonStyle Variant
         {
             get { return _variant; }
             set { _variant = value; Invalidate(); }
@@ -362,22 +369,32 @@ namespace ScrcpyManager
                 TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             int maxTextW = Math.Max(10, Width - 14 - (string.IsNullOrEmpty(_iconKind) ? 0 : 24));
             textSize.Width = Math.Min(textSize.Width, maxTextW);
-            bool hasIcon = !string.IsNullOrEmpty(_iconKind);
-            int iconSize = 16;
-            int totalW = textSize.Width + (hasIcon ? iconSize + 7 : 0);
-            int startX = Math.Max(7, (Width - totalW) / 2);
-            int centerY = Height / 2;
-            if (hasIcon)
-            {
-                UiIcons.Draw(g, _iconKind, new RectangleF(startX, centerY - iconSize / 2f, iconSize, iconSize), fg);
-                startX += iconSize + 7;
-            }
+                        bool hasIcon = !string.IsNullOrEmpty(_iconKind) || _loading;
+                        int iconSize = 16;
+                        int totalW = textSize.Width + (hasIcon ? iconSize + 7 : 0);
+                        int startX = Math.Max(7, (Width - totalW) / 2);
+                        int centerY = Height / 2;
+                        if (hasIcon)
+                        {
+                            if (_loading) DrawSpinnerArc(g, new RectangleF(startX, centerY - iconSize / 2f, iconSize, iconSize), fg, LoadingAngle);
+                            else UiIcons.Draw(g, _iconKind, new RectangleF(startX, centerY - iconSize / 2f, iconSize, iconSize), fg);
+                            startX += iconSize + 7;
+                        }
             Rectangle textRect = new Rectangle(startX, centerY - 11, Math.Max(4, Width - startX - 5), 22);
             TextRenderer.DrawText(g, Text ?? "", font, textRect, fg,
-                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-        }
-    }
-    public class SwitchCheckBox : CheckBox
+                                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                        }
+                        private void DrawSpinnerArc(Graphics g, RectangleF box, Color color, float angle)
+                        {
+                            using (Pen pen = new Pen(color, 1.8f))
+                            {
+                                pen.StartCap = LineCap.Round;
+                                pen.EndCap = LineCap.Round;
+                                g.DrawArc(pen, box, angle, 250f);
+                            }
+                        }
+                    }
+                    public class SwitchCheckBox : CheckBox
     {
         private bool _nightMode;
         private Color _surfaceColor = Color.Empty;
@@ -1332,6 +1349,196 @@ namespace ScrcpyManager
                 arc.EndCap = LineCap.Round;
                 g.DrawArc(arc, cx - radius, cy - radius, radius * 2f, radius * 2f, _angle, 88f);
             }
+        }
+    }
+
+    public sealed class ToolboxPopupMenu : Form
+    {
+        private sealed class MenuEntry
+        {
+            public string Text;
+            public EventHandler OnClick;
+            public bool IsSeparator;
+        }
+
+        private sealed class MenuRow : Control
+        {
+            private readonly bool _dark;
+            private readonly Color _textColor;
+            private readonly Color _bg;
+            private readonly Color _hoverBg;
+            private readonly Color _accent;
+            private bool _hover;
+            private bool _pressed;
+
+            public MenuRow(string text, bool dark, Color bg, Color textColor, Color hoverBg, Color accent)
+            {
+                _dark = dark;
+                _bg = bg;
+                _textColor = textColor;
+                _hoverBg = hoverBg;
+                _accent = accent;
+                Text = text;
+                Height = 36;
+                Cursor = Cursors.Hand;
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { _hover = false; _pressed = false; Invalidate(); base.OnMouseLeave(e); }
+            protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _pressed = true; Invalidate(); } base.OnMouseDown(e); }
+            protected override void OnMouseUp(MouseEventArgs e) { _pressed = false; Invalidate(); base.OnMouseUp(e); }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (SolidBrush bgBrush = new SolidBrush(_bg)) g.FillRectangle(bgBrush, ClientRectangle);
+                if (_hover || _pressed)
+                {
+                    RectangleF rr = new RectangleF(2f, 1f, Math.Max(4, Width - 4), Math.Max(4, Height - 2));
+                    using (GraphicsPath path = OverlayDrawing.Rounded(rr, 8f))
+                    using (SolidBrush hb = new SolidBrush(_hoverBg)) g.FillPath(hb, path);
+                }
+                Color fg = _hover ? _accent : _textColor;
+                Rectangle textRect = new Rectangle(14, 0, Math.Max(10, Width - 28), Height);
+                TextRenderer.DrawText(g, Text, Font, textRect, fg,
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            }
+        }
+
+        private sealed class SeparatorLine : Control
+        {
+            private readonly Color _lineColor;
+            private readonly Color _bg;
+            public SeparatorLine(Color bg, Color line)
+            {
+                _bg = bg; _lineColor = line;
+                Height = 9;
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint, true);
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                using (SolidBrush b = new SolidBrush(_bg)) e.Graphics.FillRectangle(b, ClientRectangle);
+                using (Pen p = new Pen(_lineColor, 1f))
+                    e.Graphics.DrawLine(p, 12, Height / 2, Math.Max(12, Width - 12), Height / 2);
+            }
+        }
+
+        private readonly List<MenuEntry> _entries = new List<MenuEntry>();
+        private readonly bool _dark;
+        private int _contentWidth = 316;
+
+        public ToolboxPopupMenu(bool darkMode)
+        {
+            _dark = darkMode;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            AutoScaleMode = AutoScaleMode.None;
+            Font = new Font("Microsoft YaHei UI", 9.5F);
+            ThemePalette p = AppTheme.For(darkMode);
+            BackColor = p.CardBg;
+            Padding = new Padding(6);
+        }
+
+        public void AddItem(string text, EventHandler handler)
+        {
+            _entries.Add(new MenuEntry { Text = text, OnClick = handler });
+        }
+
+        public void AddSeparator()
+        {
+            _entries.Add(new MenuEntry { IsSeparator = true });
+        }
+
+        public void ShowNear(Control anchor, IWin32Window owner)
+        {
+            ThemePalette p = AppTheme.For(_dark);
+            int maxTextW = 0;
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+            {
+                foreach (MenuEntry en in _entries)
+                {
+                    if (en.IsSeparator) continue;
+                    Size sz = TextRenderer.MeasureText(g, en.Text, Font, new Size(600, 60), TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                    if (sz.Width > maxTextW) maxTextW = sz.Width;
+                }
+            }
+            _contentWidth = Math.Max(276, Math.Min(440, maxTextW + 56));
+            int bodyH = 12;
+            foreach (MenuEntry en in _entries) bodyH += en.IsSeparator ? 9 : 36;
+
+            Controls.Clear();
+            int y = 6;
+            foreach (MenuEntry en in _entries)
+            {
+                if (en.IsSeparator)
+                {
+                    SeparatorLine sep = new SeparatorLine(p.CardBg, p.CardBorder);
+                    sep.SetBounds(6, y, _contentWidth - 12, 9);
+                    Controls.Add(sep);
+                    y += 9;
+                }
+                else
+                {
+                    MenuRow row = new MenuRow(en.Text, _dark, p.CardBg, p.Text, UiThemeColors.AccentSoftBg(_dark), p.Accent);
+                    row.Font = Font;
+                    row.SetBounds(6, y, _contentWidth - 12, 36);
+                    EventHandler toRun = en.OnClick;
+                    row.Click += delegate
+                    {
+                        try { Close(); } catch { }
+                        if (toRun != null) toRun(this, EventArgs.Empty);
+                    };
+                    Controls.Add(row);
+                    y += 36;
+                }
+            }
+            ClientSize = new Size(_contentWidth, Math.Max(40, bodyH));
+
+            Rectangle wa = Screen.FromControl(anchor).WorkingArea;
+            Point below = anchor.PointToScreen(new Point(0, anchor.Height + 4));
+            int nx = below.X;
+            int ny = below.Y;
+            if (ny + Height > wa.Bottom) ny = anchor.PointToScreen(new Point(0, -Height - 4)).Y;
+            if (nx + Width > wa.Right) nx = wa.Right - Width;
+            if (nx < wa.Left) nx = wa.Left;
+            if (ny < wa.Top) ny = wa.Top;
+            Location = new Point(nx, ny);
+            Show(owner);
+            Activate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            ThemePalette p = AppTheme.For(_dark);
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            RectangleF r = new RectangleF(0.5f, 0.5f, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
+            using (GraphicsPath path = OverlayDrawing.Rounded(r, 12f))
+            using (SolidBrush b = new SolidBrush(p.CardBg)) g.FillPath(b, path);
+            using (GraphicsPath path = OverlayDrawing.Rounded(r, 12f))
+            using (Pen pen = new Pen(p.CardBorder, 1f)) g.DrawPath(pen, path);
+            base.OnPaint(e);
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            try { Close(); } catch { }
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                try { Close(); } catch { }
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
     }
 }

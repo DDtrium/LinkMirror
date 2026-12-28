@@ -946,7 +946,16 @@ private volatile long lastGuardRefreshAtMs = 0L;
                 showModeChooser();
             }
         });
-        statusCard.addView(modeSwitchButton, matchHeight(40, 10));
+                statusCard.addView(modeSwitchButton, matchHeight(40, 10));
+                TextView pairCodeHeroBtn = makeHeroPrimaryButton("配对码");
+                pairCodeHeroBtn.setContentDescription("配对码");
+                pairCodeHeroBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showPairDialog();
+                    }
+                });
+                statusCard.addView(pairCodeHeroBtn, matchHeight(46, 10));
         // 内嵌选择区作为弹窗关闭后的兜底（首次未选模式时也可直接点击）
         modeChooserRow = new LinearLayout(this);
         modeChooserRow.setOrientation(LinearLayout.VERTICAL);
@@ -1015,16 +1024,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         ipTile = buildIpTile(pair4);
         LinearLayout pair5 = makeStatusPair(liveCard, 10);
         liveUsbValue = addStatusTile(pair5, "USB 有线", "未连接数据线");
-        liveSecValue = addStatusTile(pair5, "链路安全", "待配对");
-        View secTile = (View) liveSecValue.getParent();
-        secTile.setContentDescription("打开安全配对");
-        secTile.setClickable(true);
-        secTile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showPairDialog();
-            }
-        });
+                liveSecValue = null;
         // Put the 4 most frequently checked tiles (PC link, Wi-Fi IP, USB cable, link security)
         // in rows 1-2 so portrait phones show them on the first screen without scrolling.
         LinearLayout[] visualOrder = new LinearLayout[]{pair4, pair5, pair1, pair3, pair2};
@@ -1341,7 +1341,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         tipsHeader.addView(tipsToggleText, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         tipsSummary = makeText("模式选择 · 配对 · 遥控", 12, COLOR_MUTED, false);
         tipsCard.addView(tipsSummary, matchWrap(6));
-        tipsBody = makeText("• 手机选哪种连接方式，初次投屏就走哪种。\n• 点「链路安全」出示配对码给电脑配对。\n• USB 插线直连免配对；断开连接会解除配对。\n• 整机窗口、全屏与电脑电源在「遥控」页操作。\n• 同一局域网使用更稳定，夜间模式在右上角。", 13, COLOR_MUTED, false);
+        tipsBody = makeText("• 手机选哪种连接方式，初次投屏就走哪种。\n• 点上方「配对码」出示配对码给电脑配对。\n• USB 插线直连免配对；断开连接会解除配对。\n• 整机窗口、全屏与电脑电源在「遥控」页操作。\n• 同一局域网使用更稳定，夜间模式在右上角。", 13, COLOR_MUTED, false);
         tipsBody.setLineSpacing(dp(5), 1.08f);
         tipsBody.setVisibility(tipsExpanded ? View.VISIBLE : View.GONE);
         tipsSummary.setVisibility(tipsExpanded ? View.GONE : View.VISIBLE);
@@ -1612,7 +1612,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
                 guideStepBody.setText("数据线连接电脑并点「允许调试」，电脑即可免配对投屏。");
             }
             refreshGuideExtraStatus();
-            guideNoteText.setText("USB 投屏免配对；手机遥控可在「链路安全」选配。");
+            guideNoteText.setText("USB 投屏免配对；手机遥控可点上方「配对码」选配。");
         } else if (adb) {
             guideHeaderTitle.setText("Wi-Fi 无线 · 连接引导");
             if (guideStepIndex < 0) guideStepIndex = 0;
@@ -1746,7 +1746,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         adbGuideDismissed = true;
         if (prefs != null) prefs.edit().putBoolean(dismissKey(connectionMode), true).apply();
         setGuideVisible(false);
-        Toast.makeText(this, L10n.t("已收起引导，需要配对时可点「链路安全」"),  Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, L10n.t("已收起引导，需要配对时可点上方「配对码」"),  Toast.LENGTH_SHORT).show();
     }
     private boolean isPcLinkedFresh() {
         long linkedAt = pcLinkedAt;
@@ -2326,18 +2326,10 @@ private volatile long lastGuardRefreshAtMs = 0L;
         }
         if (portInput != null) portInput.setText(String.valueOf(port));
         renderResult(result);
-        if (result.mode == MODE_ROOT_OK) {
-            Toast.makeText(this, L10n.t("已开启端口 " + port + "，等待电脑端自动连接"),  Toast.LENGTH_SHORT).show();
-            // Automatically pop up the pair-code dialog after 开启连接 succeeds so the user can directly read the 6-digit code.
-            uiHandler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (destroyed || chooserVisible) return;
-                    startPhonePairSession();
-                    showPairDialog();
-                }
-            }, 350);
-        } else if (result.mode == MODE_DISCONNECTED) {
+                if (result.mode == MODE_ROOT_OK) {
+                    Toast.makeText(this, L10n.t("已开启端口 " + port + "，等待电脑端自动连接"), Toast.LENGTH_SHORT).show();
+                    // Pair-code dialog is opened manually via the "配对码" button in the connection card (never auto-popped here).
+                } else if (result.mode == MODE_DISCONNECTED) {
             Toast.makeText(this, L10n.t("已断开网络 ADB 与电脑投屏"),  Toast.LENGTH_SHORT).show();
         } else if (result.mode == MODE_ROOT_FAILED) {
             Toast.makeText(this, L10n.t(result.reason.length() > 0 ? result.reason : "操作失败"),  Toast.LENGTH_SHORT).show();
@@ -2406,7 +2398,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
                 styleHeroBadge(HERO_PILL_BG, HERO_STROKE, HERO_TEXT);
                 setStatusDotColor(Color.parseColor("#93C5FD"));
                 statusText.setText("Wi-Fi 无线连接");
-                detailText.setText("点「链路安全」出示配对码给电脑。");
+                detailText.setText("点上方「配对码」出示配对码给电脑。");
                 connectButton.setText("重新检测状态");
                 portCard.setVisibility(View.GONE);
                 setGuideVisible(true);
@@ -2743,17 +2735,41 @@ pcMirrorOpen = false;
                 pcLinkedAt = 0L;
                 pcLinkedIp = "";
                 lastRevokedAtMs = System.currentTimeMillis();
-                Log.i(TAG_SEC, "Applied signed PC revoke notice for kid=" + pc.kid);
-                uiHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!destroyed) {
-                            applyLiveUi();
-                            Toast.makeText(MainActivity.this, L10n.t("电脑端已移除本设备并解除配对，可重新输入配对码连接"),  Toast.LENGTH_LONG).show();
-                            }
-                            }
-                            });
-                            return;
+                                Log.i(TAG_SEC, "Applied signed PC revoke notice for kid=" + pc.kid);
+                                final boolean noMorePaired = (pcStore == null || !pcStore.hasAny());
+                                if (noMorePaired && rootGranted) {
+                                    // Match manual "断开并解除配对" behavior: close Root TCP ADB (5555) and restart adbd so
+                                    // any still-open adb socket to the removed PC is physically dropped as well.
+                                    Toast.makeText(this, L10n.t("电脑端已移除本设备并解除配对，正在关闭网络 ADB…"), Toast.LENGTH_SHORT).show();
+                                    new Thread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            final EnsureResult disc = disconnectConnection();
+                                            uiHandler.post(new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    if (destroyed) return;
+                                                    if (disc != null && disc.mode == MODE_DISCONNECTED) {
+                                                        lastResult = disc;
+                                                    }
+                                                    applyLiveUi();
+                                                    Toast.makeText(MainActivity.this, L10n.t("电脑端已移除本设备并解除配对，已关闭网络 ADB"), Toast.LENGTH_LONG).show();
+                                                }
+                                            });
+                                        }
+                                    }, "lm-revoke-close-adb").start();
+                                } else {
+                                    uiHandler.post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (!destroyed) {
+                                                applyLiveUi();
+                                                Toast.makeText(MainActivity.this, L10n.t("电脑端已移除本设备并解除配对，可重新输入配对码连接"), Toast.LENGTH_LONG).show();
+                                            }
+                                        }
+                                    });
+                                }
+                                return;
                             }
                             if ("SCRCPYPAD_OPEN_ADB v1".equals(inner)) {
     final String requesterIp = replyAddr != null ? replyAddr.getHostAddress() : "";
@@ -3857,7 +3873,7 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         if (!isPcLinkedFresh()) {
             Toast.makeText(this, L10n.t((pcStore != null && pcStore.hasAny())
                     ? "已配对电脑暂未响应，请确认电脑端 LinkMirror 正在运行"
-                    : "请先与电脑完成安全配对：点「链路安全」出示本机配对码给电脑输入"),  Toast.LENGTH_SHORT).show();
+                    : "请先与电脑完成配对：点上方「配对码」出示本机配对码给电脑输入"),  Toast.LENGTH_SHORT).show();
             applyLiveUi();
             return;
         }
@@ -3979,7 +3995,7 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         } else if (!linked) {
             status = (pcStore != null && pcStore.hasAny())
                     ? "已配对电脑未响应；请确认电脑端 LinkMirror 已启动"
-                    : "未配对加密连接；请到「连接」页点「链路安全」配对";
+                    : "未配对加密连接；请到「连接」页点上方「配对码」配对";
         } else if (!pcMirrorOpen) {
             status = "电脑端已连接，点下方按钮打开窗口";
             color = COLOR_GREEN_TEXT;

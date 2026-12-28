@@ -384,79 +384,102 @@ namespace ScrcpyManager
             BackColor = palette.DialogBg;
             ForeColor = palette.Text;
             ClientSize = new Size(1100, 740);
-            MinimumSize = new Size(760, 520);
+                        MinimumSize = new Size(920, 520);
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
             AutoScaleMode = AutoScaleMode.None;
-            Label pathLabel = new Label();
-            pathLabel.Text = _logPath;
-            pathLabel.AutoEllipsis = true;
-            pathLabel.Location = new Point(16, 10);
-            pathLabel.Size = new Size(590, 22);
-            pathLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            pathLabel.ForeColor = palette.Muted;
-            pathLabel.AccessibleName = "日志文件路径";
-            Controls.Add(pathLabel);
-            _infoLabel = new Label();
-            _infoLabel.Text = "正在读取日志…";
-            _infoLabel.AutoEllipsis = true;
-            _infoLabel.Location = new Point(16, 34);
-            _infoLabel.Size = new Size(680, 22);
-            _infoLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            _infoLabel.ForeColor = palette.Muted;
-            _infoLabel.AccessibleName = "日志读取状态";
-            Controls.Add(_infoLabel);
-            Button exportButton = new Button();
-            exportButton.Text = "导出诊断报告";
-            exportButton.Location = new Point(616, 12);
-            exportButton.Size = new Size(122, 32);
-            exportButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            exportButton.AccessibleName = "导出诊断报告";
-            exportButton.Tag = "primary";
-            exportButton.Click += delegate
-            {
-                if (ExportDiagnosticsHandler != null)
-                {
-                    try { ExportDiagnosticsHandler(); } catch { }
-                }
-            };
-            StyleButton(exportButton, palette);
-            Controls.Add(exportButton);
-            Button refreshButton = new Button();
-            refreshButton.Text = "刷新";
-            refreshButton.Location = new Point(748, 12);
-            refreshButton.Size = new Size(96, 32);
-            refreshButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            refreshButton.AccessibleName = "刷新日志";
-            refreshButton.Click += delegate { RefreshLog(); };
-            StyleButton(refreshButton, palette);
-            Controls.Add(refreshButton);
-            Button copyButton = new Button();
-            copyButton.Text = "复制显示内容";
-            copyButton.Location = new Point(854, 12);
-            copyButton.Size = new Size(130, 32);
-            copyButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            copyButton.AccessibleName = "复制显示的日志内容";
-            copyButton.Click += delegate { CopyDisplayedLog(); };
-            StyleButton(copyButton, palette);
-            Controls.Add(copyButton);
-            Button closeButton = new Button();
-            closeButton.Text = "关闭";
-            closeButton.Location = new Point(994, 12);
-            closeButton.Size = new Size(90, 32);
-            closeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            closeButton.AccessibleName = "关闭日志窗口";
-            closeButton.Click += delegate { Close(); };
-            StyleButton(closeButton, palette);
-            Controls.Add(closeButton);
-            _textBox = new TextBox();
-            _textBox.Multiline = true;
-            _textBox.ReadOnly = true;
-            _textBox.WordWrap = false;
-            _textBox.ScrollBars = ScrollBars.Both;
-            _textBox.Font = new Font("Consolas", 9.5F);
-            _textBox.Location = new Point(12, 64);
-            _textBox.Size = new Size(1076, 664);
+                        Panel headerBar = new Panel();
+                        headerBar.Dock = DockStyle.Top;
+                        headerBar.Height = 74;
+                        headerBar.BackColor = palette.DialogBg;
+                        Controls.Add(headerBar);
+
+                        Label pathLabel = new Label();
+                        pathLabel.Text = _logPath;
+                        pathLabel.AutoEllipsis = true;
+                        pathLabel.Location = new Point(18, 12);
+                        pathLabel.Size = new Size(540, 20);
+                        pathLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                        pathLabel.ForeColor = palette.Muted;
+                        pathLabel.AccessibleName = "日志文件路径";
+                        headerBar.Controls.Add(pathLabel);
+
+                        _infoLabel = new Label();
+                        _infoLabel.Text = "正在读取日志…";
+                        _infoLabel.AutoEllipsis = true;
+                        _infoLabel.Location = new Point(18, 38);
+                        _infoLabel.Size = new Size(540, 22);
+                        _infoLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                        _infoLabel.ForeColor = palette.Muted;
+                        _infoLabel.AccessibleName = "日志读取状态";
+                        headerBar.Controls.Add(_infoLabel);
+
+                        ModernButton exportButton = new ModernButton();
+                        exportButton.Text = "导出诊断报告";
+                        exportButton.Variant = ModernButtonStyle.Primary;
+                        exportButton.NightMode = darkMode;
+                        exportButton.CornerRadius = 17;
+                        exportButton.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
+                        exportButton.Location = new Point(620, 20);
+                        exportButton.Size = new Size(132, 34);
+                        exportButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                        exportButton.AccessibleName = "导出诊断报告";
+                        exportButton.Click += delegate
+                        {
+                            if (ExportDiagnosticsHandler != null)
+                            {
+                                try { ExportDiagnosticsHandler(); } catch { }
+                            }
+                        };
+                        headerBar.Controls.Add(exportButton);
+
+                        ModernButton refreshButton = new ModernButton();
+                        refreshButton.Text = "刷新";
+                        refreshButton.Variant = ModernButtonStyle.Outline;
+                        refreshButton.NightMode = darkMode;
+                        refreshButton.CornerRadius = 17;
+                        refreshButton.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular);
+                        refreshButton.Location = new Point(764, 20);
+                        refreshButton.Size = new Size(84, 34);
+                        refreshButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                        refreshButton.AccessibleName = "刷新日志";
+                        refreshButton.Click += delegate { RefreshLog(); };
+                        headerBar.Controls.Add(refreshButton);
+
+                        ModernButton copyButton = new ModernButton();
+                        copyButton.Text = "复制显示内容";
+                        copyButton.Variant = ModernButtonStyle.Outline;
+                        copyButton.NightMode = darkMode;
+                        copyButton.CornerRadius = 17;
+                        copyButton.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular);
+                        copyButton.Location = new Point(858, 20);
+                        copyButton.Size = new Size(128, 34);
+                        copyButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                        copyButton.AccessibleName = "复制显示的日志内容";
+                        copyButton.Click += delegate { CopyDisplayedLog(); };
+                        headerBar.Controls.Add(copyButton);
+
+                        ModernButton closeButton = new ModernButton();
+                        closeButton.Text = "关闭";
+                        closeButton.Variant = ModernButtonStyle.Outline;
+                        closeButton.NightMode = darkMode;
+                        closeButton.CornerRadius = 17;
+                        closeButton.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular);
+                        closeButton.Location = new Point(996, 20);
+                        closeButton.Size = new Size(84, 34);
+                        closeButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                        closeButton.AccessibleName = "关闭日志窗口";
+                        closeButton.Click += delegate { Close(); };
+                        headerBar.Controls.Add(closeButton);
+
+                        _textBox = new TextBox();
+                        _textBox.Multiline = true;
+                        _textBox.ReadOnly = true;
+                        _textBox.WordWrap = false;
+                        _textBox.ScrollBars = ScrollBars.Both;
+                        _textBox.Font = new Font("Consolas", 9.5F);
+                        _textBox.Location = new Point(16, 82);
+                        _textBox.Size = new Size(1068, 642);
             _textBox.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             _textBox.BackColor = darkMode ? palette.InputBg : Color.White;
             _textBox.ForeColor = palette.Text;
@@ -516,30 +539,7 @@ namespace ScrcpyManager
                 _infoLabel.Text = "复制失败：" + ex.Message;
             }
         }
-        private static void StyleButton(Button button, ThemePalette palette)
-        {
-            button.UseVisualStyleBackColor = false;
-            button.FlatStyle = FlatStyle.Flat;
-            button.Cursor = Cursors.Hand;
-            bool primary = (button.Tag as string) == "primary";
-            if (primary)
-            {
-                button.BackColor = palette.Accent;
-                button.ForeColor = Color.White;
-                button.FlatAppearance.BorderSize = 0;
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(36, 94, 240);
-                button.FlatAppearance.MouseDownBackColor = Color.FromArgb(28, 80, 214);
-            }
-            else
-            {
-                button.BackColor = palette.Dark ? palette.ButtonBg : Color.White;
-                button.ForeColor = palette.Text;
-                button.FlatAppearance.BorderSize = 1;
-                button.FlatAppearance.BorderColor = palette.Dark ? palette.ButtonBorder : Color.FromArgb(218, 225, 236);
-                button.FlatAppearance.MouseOverBackColor = palette.Dark ? palette.ButtonHover : Color.FromArgb(238, 244, 255);
-                button.FlatAppearance.MouseDownBackColor = palette.ButtonPressed;
-            }
-        }
+        
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
