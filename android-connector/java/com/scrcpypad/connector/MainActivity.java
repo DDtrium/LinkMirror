@@ -227,7 +227,12 @@ private volatile long lastGuardRefreshAtMs = 0L;
     private Button mirrorButton;
     private Button fullscreenButton;
     private TextView mirrorStatusText;
-    private Button sleepPcButton;
+        private Button sleepPcButton;
+        private LinearLayout audioCard;
+        private TextView audioStatusText;
+        private Button[] audioModeButtons;
+        private String audioModeUi = "";
+        private String audioModePending = "";
     private Button shutdownPcButton;
     private TextView powerStatusText;
     private LinearLayout liveCard;
@@ -1062,8 +1067,43 @@ private volatile long lastGuardRefreshAtMs = 0L;
         LinearLayout.LayoutParams fullscreenLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
         fullscreenLp.leftMargin = dp(10);
         pcButtonRow.addView(fullscreenButton, fullscreenLp);
-        // 5. 电脑电源卡片：浅蓝睡眠 + 浅红关机
-        LinearLayout powerCard = makeCard();
+                // 4b. 投屏音频卡片：三档切换（仅电脑 / 仅设备 / 两边同时）
+                audioCard = makeCard();
+                addCardHeader(audioCard, "投屏音频", 0, COLOR_ACCENT, COLOR_BLUE_SOFT);
+                audioStatusText = makeText("选择电脑端投屏声音输出（切换后自动重开投屏窗口）", 12, COLOR_MUTED, false);
+                audioCard.addView(audioStatusText, matchWrap(8));
+                LinearLayout audioRow = new LinearLayout(this);
+                audioRow.setOrientation(LinearLayout.HORIZONTAL);
+                audioCard.addView(audioRow, matchWrap(12));
+                String[] audioLabels = new String[]{"仅电脑", "仅设备", "两边同时"};
+                final String[] audioModes = new String[]{"computer", "tablet", "both"};
+                audioModeButtons = new Button[3];
+                for (int ai = 0; ai < 3; ai++) {
+                    final String mode = audioModes[ai];
+                    Button ab = makeButton(audioLabels[ai], false);
+                    ab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                    ab.setPadding(dp(4), dp(6), dp(4), dp(6));
+                    ab.setContentDescription("audio-mode-" + mode);
+                    ab.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (audioModeUi.equals(mode)) return;
+                            if (!isPcLinkedFresh()) {
+                                requestPcAction("audio_" + mode);
+                                return;
+                            }
+                            audioModePending = mode;
+                            requestPcAction("audio_" + mode);
+                            applyAudioModeUi();
+                        }
+                    });
+                    audioModeButtons[ai] = ab;
+                    LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+                    if (ai > 0) alp.leftMargin = dp(7);
+                    audioRow.addView(ab, alp);
+                }
+                // 5. 电脑电源卡片：浅蓝睡眠 + 浅红关机
+                LinearLayout powerCard = makeCard();
         addCardHeader(powerCard, "电脑电源", R.drawable.ic_power, COLOR_ACCENT, COLOR_BLUE_SOFT);
         powerStatusText = makeText("", 13, COLOR_MUTED, false);
         powerCard.addView(powerStatusText, matchWrap(10));
@@ -1363,8 +1403,9 @@ private volatile long lastGuardRefreshAtMs = 0L;
         pageBodies[0].addView(guideCard, matchWrap(14));
         pageBodies[0].addView(liveCard, matchWrap(14));
         // 第 2 页「遥控」：整机投屏 / 全屏 / USB 有线 + 电脑电源，一屏看完
-        pageBodies[1].addView(pcCard, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        pageBodies[1].addView(powerCard, matchWrap(14));
+                pageBodies[1].addView(pcCard, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                pageBodies[1].addView(audioCard, matchWrap(14));
+                pageBodies[1].addView(powerCard, matchWrap(14));
         // 第 3 页「设置」：端口参数 + 使用提示 + 版本与数据说明
         pageBodies[2].addView(portCard, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         pageBodies[2].addView(tipsCard, matchWrap(14));
@@ -3869,7 +3910,38 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         });
         return box;
     }
-    private void requestPcAction(String action) {
+        private void applyAudioModeUi() {
+            if (audioModeButtons == null || audioStatusText == null) return;
+            String[] modes = new String[]{"computer", "tablet", "both"};
+            String[] labels = new String[]{"仅电脑", "仅设备", "两边同时"};
+            String shown = audioModePending.length() > 0 ? audioModePending : audioModeUi;
+            String pendingAction;
+            synchronized (pcRequestLock) { pendingAction = pendingPcRequestAction; }
+            boolean linked = isPcLinkedFresh();
+            boolean canRequest = linked && pendingAction.length() == 0 && !busy.get();
+            for (int i = 0; i < audioModeButtons.length && i < modes.length; i++) {
+                Button b = audioModeButtons[i];
+                boolean selected = modes[i].equals(shown);
+                if (selected) {
+                    b.setBackground(rounded(COLOR_ACCENT, 12, 0, COLOR_ACCENT));
+                    b.setTextColor(Color.WHITE);
+                } else {
+                    b.setBackground(stateBackground(COLOR_CARD, COLOR_BLUE_SOFT, 12, 1, COLOR_BORDER));
+                    b.setTextColor(COLOR_TEXT);
+                }
+                b.setEnabled(canRequest || selected);
+            }
+            if (pendingAction.startsWith("audio_")) {
+                audioStatusText.setText(L10n.t("正在切换投屏音频，将自动重开投屏窗口…"));
+            } else if (audioModeUi.length() > 0) {
+                String label = "";
+                for (int i = 0; i < modes.length; i++) if (modes[i].equals(audioModeUi)) label = labels[i];
+                audioStatusText.setText(L10n.t("当前音频：" + label + "（切换后自动重开投屏窗口）"));
+            } else {
+                audioStatusText.setText(L10n.t("选择电脑端投屏声音输出（切换后自动重开投屏窗口）"));
+            }
+        }
+        private void requestPcAction(String action) {
         if (!isPcLinkedFresh()) {
             Toast.makeText(this, L10n.t((pcStore != null && pcStore.hasAny())
                     ? "已配对电脑暂未响应，请确认电脑端 LinkMirror 正在运行"
@@ -3908,32 +3980,42 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
                 pendingPcRequestIp = "";
             }
         }
-        String mirrorValue = tokenValue(text, "mirror");
-        String fullscreenValue = tokenValue(text, "fullscreen");
-        String viaUsbValue = tokenValue(text, "viaUsb");
-        if (mirrorValue != null) pcMirrorOpen = "1".equals(mirrorValue);
-        if (fullscreenValue != null) pcFullscreen = "1".equals(fullscreenValue);
-        if (viaUsbValue != null) pcViaUsb = "1".equals(viaUsbValue);
-        if (!pcMirrorOpen) pcFullscreen = false;
-        if (!matched) return;
-        if (ok) {
-            pcActionError = "";
-            pcActionErrorAt = 0L;
-            pcActionErrorAction = "";
-            if ("sleep".equals(action) || "shutdown".equals(action)) {
-                lastPowerAction = action;
-                lastPowerAcceptedAt = System.currentTimeMillis();
-            }
-            return;
-        }
-        String reason = tokenValue(text, "reason");
-        if ("no_mirror".equals(reason)) pcActionError = "电脑端还没有整机投屏窗口，请先点「整机投屏」";
-        else if ("open_failed".equals(reason)) pcActionError = "电脑端未能打开整机投屏，请检查电脑端连接状态";
-        else if ("fullscreen_failed".equals(reason)) pcActionError = "电脑端未切换全屏，请稍后重试";
-        else if ("close_failed".equals(reason)) pcActionError = "电脑端未能关闭整机投屏，请稍后重试";
-        else if ("no_usb".equals(reason)) pcActionError = "电脑端未检测到数据线连接，请插好 USB 线并允许调试";
-        else if ("power_failed".equals(reason)) pcActionError = "电脑端不支持该电源操作，请确认电脑端 LinkMirror 已更新";
-        else pcActionError = "电脑端未执行该操作，请稍后重试";
+                String mirrorValue = tokenValue(text, "mirror");
+                String fullscreenValue = tokenValue(text, "fullscreen");
+                String viaUsbValue = tokenValue(text, "viaUsb");
+                String audioValue = tokenValue(text, "audio");
+                if (mirrorValue != null) pcMirrorOpen = "1".equals(mirrorValue);
+                if (fullscreenValue != null) pcFullscreen = "1".equals(fullscreenValue);
+                if (viaUsbValue != null) pcViaUsb = "1".equals(viaUsbValue);
+                if (audioValue != null && ("computer".equals(audioValue) || "tablet".equals(audioValue) || "both".equals(audioValue))) {
+                    audioModeUi = audioValue;
+                }
+                if (!pcMirrorOpen) pcFullscreen = false;
+                if (!matched) return;
+                if (ok) {
+                    pcActionError = "";
+                    pcActionErrorAt = 0L;
+                    pcActionErrorAction = "";
+                    if (action.startsWith("audio_")) {
+                        audioModeUi = action.substring("audio_".length());
+                        audioModePending = "";
+                    }
+                    if ("sleep".equals(action) || "shutdown".equals(action)) {
+                        lastPowerAction = action;
+                        lastPowerAcceptedAt = System.currentTimeMillis();
+                    }
+                    return;
+                }
+                String reason = tokenValue(text, "reason");
+                if (action.startsWith("audio_")) audioModePending = "";
+                if ("no_mirror".equals(reason)) pcActionError = "电脑端还没有整机投屏窗口，请先点「整机投屏」";
+                else if ("open_failed".equals(reason)) pcActionError = "电脑端未能打开整机投屏，请检查电脑端连接状态";
+                else if ("fullscreen_failed".equals(reason)) pcActionError = "电脑端未切换全屏，请稍后重试";
+                else if ("close_failed".equals(reason)) pcActionError = "电脑端未能关闭整机投屏，请稍后重试";
+                else if ("no_usb".equals(reason)) pcActionError = "电脑端未检测到数据线连接，请插好 USB 线并允许调试";
+                else if ("power_failed".equals(reason)) pcActionError = "电脑端不支持该电源操作，请确认电脑端 LinkMirror 已更新";
+                else if ("audio_failed".equals(reason)) pcActionError = "电脑端未能切换音频，请稍后重试";
+                else pcActionError = "电脑端未执行该操作，请稍后重试";
         pcActionErrorAt = System.currentTimeMillis();
         pcActionErrorAction = action;
     }
@@ -3953,12 +4035,13 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
                 pendingPcRequestAt = 0L;
                 pendingPcRequestIp = "";
                 pendingAction = "";
-                pcActionError = "电脑端未响应，请确认电脑端 LinkMirror 正在运行";
-                pcActionErrorAt = now;
-                pcActionErrorAction = timedOutAction;
-            }
-        }
-        boolean linked = isPcLinkedFresh();
+                                pcActionError = "电脑端未响应，请确认电脑端 LinkMirror 正在运行";
+                                pcActionErrorAt = now;
+                                pcActionErrorAction = timedOutAction;
+                                if (timedOutAction.startsWith("audio_")) audioModePending = "";
+                            }
+                        }
+                        boolean linked = isPcLinkedFresh();
         boolean canRequest = linked && pendingAction.length() == 0 && !busy.get();
         mirrorButton.setText(pcMirrorOpen ? "关闭整机投屏" : "整机投屏");
         Object styledTag = mirrorButton.getTag();
@@ -4229,6 +4312,7 @@ try { refreshGuardWhitelistIfRootReady(); } catch (Exception ignored) {}
         if (view == null) return;
         view.setText(text);
         view.setTextColor(color);
+        applyAudioModeUi();
     }
     private void applyLiveUi() {
         if (liveRootValue == null) return;

@@ -14,7 +14,8 @@
 | 电脑端解绑/通知接收端口 | UDP `47823`（**独占绑定** `ExclusiveAddressUse=true`、`ReuseAddress=false`） | 电脑端 LinkMirror | 接收 App 发来的加密解绑通知（`PHONE_UNPAIR`）并触发本端同步删除密钥与移出列表；`PAIR2` 配对本身不走此端口 |
 | 电脑端查询套接字 | UDP 临时源端口 | 电脑端 LinkMirror | 电脑向目标 `IP:47824` 发认证 QUERY，并在超时窗口内接收 App 的认证回复 |
 
-- **App 发起控制请求的节奏（保留原有已验证模型）**：App 按钮（整机投屏、USB 有线投屏、全屏、关闭、睡眠、关机）点击后先把 `pendingPcRequestAction` 记入内存并立即尝试触发交互；最迟在电脑下一次 `QueryConnectorState` 查询回复时，通过 `SCRCPYPAD_REQUEST` 信封捎带回电脑。电脑执行后向 App 发送 `SCRCPYPAD_ACK` 信封回执。未收到 ACK 的请求会在每次查询回复中重复携带（电脑端通过内层 `seq` 去重，只执行一次并补发缓存 ACK）。
+- **App 发起控制请求的节奏（保留原有已验证模型）**：App 按钮（整机投屏、USB 有线投屏、全屏、关闭、睡眠、关机、投屏音频切换）点击后先把 `pendingPcRequestAction` 记入内存并立即尝试触发交互；最迟在电脑下一次 `QueryConnectorState` 查询回复时，通过 `SCRCPYPAD_REQUEST` 信封捎带回电脑。电脑执行后向 App 发送 `SCRCPYPAD_ACK` 信封回执（含当前 `audio=computer|tablet|both` 档位，供 App 同步显示）。未收到 ACK 的请求会在每次查询回复中重复携带（电脑端通过内层 `seq` 去重，只执行一次并补发缓存 ACK）。
+- **音频输出切换动作**：遥控页三档音频切换复用同一加密请求格式，对应 `action=audio_computer`（仅电脑播放）、`action=audio_tablet`（仅设备播放/电脑静音）、`action=audio_both`（两边同时播放），与既有 `seq` 去重和 ACK 回执机制完全一致；电脑端写盘并同步设置后，会自动关闭并重开该设备已打开的投屏窗口让音频设置立即生效，失败时回执 `reason=audio_failed`。
 - **DISCOVER 广播只用于配对发现**：电脑每 4 秒向 `255.255.255.255:47824` 以及已知设备 IP 发送明文 `SCRCPYPAD_DISCOVER v2 port=<port> auth=1`。App 收到后**只记录 `discoveredPcIp` 用于预填配对 IP**，绝不把它当成“已连接电脑”，也不修改投屏/全屏状态。
 
 ## 2. v2 认证信封格式

@@ -105,6 +105,7 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
 - **Sub-second incremental app list refresh**: Persistent local pipe helper (`app_process` daemon, no network port opened) caches app icons and updates changed items in place.
 - **Boss key**: Press `Ctrl+Shift+B` globally to hide all mirror windows and the main window (press again or click the tray icon to restore).
 - **Redacted diagnostic bundle export**: Export a zip diagnostic report with LAN IPs, Windows username, USB serials, and key fields automatically masked for bug reports.
+- **Audio output control from the phone**: The companion app's Remote tab offers three audio-output modes (`PC only`, `Device only`, `Both`) sent over the signed pairing link; the PC saves the setting and **automatically reopens any active mirror windows** to apply it immediately (shared with the desktop Display & Audio settings).
 - **Day / Night theme**: One-click switch between cloud-white day and deep-navy night palettes on both PC and Android App.
 - **Bilingual UI (Chinese / English)**: Built-in language toggle (`EN` / `中`) at the top right of both apps; follows OS language by default and remembers manual changes.
 

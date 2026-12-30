@@ -4035,6 +4035,65 @@ private void UpdateUiState()
                 SetStatus("自动打开整机投屏失败：" + ex.Message);
             }
         }
+        private async Task<bool> ApplyAudioModeFromTabletRequestAsync(DeviceConfig dev, string action)
+        {
+            if (_closing || dev == null) return false;
+            string mode = action == "audio_computer" ? "computer"
+                : (action == "audio_tablet" ? "tablet" : "both");
+            // Snapshot open mirror sessions before changing the shared audio setting.
+            List<ScrcpySession> reopen = new List<ScrcpySession>();
+            foreach (KeyValuePair<string, ScrcpySession> kv in _sessions)
+            {
+                if (kv.Value != null && kv.Value.DeviceId == dev.Id && !kv.Value.Stopping) reopen.Add(kv.Value);
+            }
+            dev.Settings.AudioMode = mode;
+            bool prevLoading = _loadingSettings;
+            _loadingSettings = true;
+            try
+            {
+                if (dev.Id == _selectedDeviceId && _audioCombo != null)
+                {
+                    int idx = IndexOrZero(AudioValues, mode);
+                    _audioCombo.SelectedIndex = idx;
+                    if (_audioDropdown != null) _audioDropdown.SelectedIndex = idx;
+                }
+            }
+            finally { _loadingSettings = prevLoading; }
+            SaveConfigSafe("tablet-audio");
+            UpdateUiState();
+                        string modeLabel = mode == "computer" ? "仅电脑播放" : (mode == "tablet" ? "仅设备播放" : "两边同时播放");
+                        SetStatus(L10n.IsEnglish
+                            ? ("Audio switched to " + (mode == "computer" ? "PC only" : mode == "tablet" ? "Device only" : "Both")
+                                + (reopen.Count > 0 ? " — reopening mirror windows…" : " (applies to new windows)"))
+                            : ("已按手机请求切换投屏音频：" + modeLabel + (reopen.Count > 0 ? "，正在重开投屏窗口…" : "（下次打开窗口生效）")));
+            AppLog.Write("Tablet audio mode applied: device=" + dev.Id + " mode=" + mode + " reopen=" + reopen.Count);
+            foreach (ScrcpySession old in reopen)
+            {
+                string key = old.Key;
+                string kind = old.Kind;
+                string serial = old.Serial;
+                AppInfo app = null;
+                if (kind == "app" && !string.IsNullOrEmpty(old.AppPackage))
+                {
+                    List<AppInfo> cat;
+                    if (_catalogs.TryGetValue(dev.Id, out cat) && cat != null)
+                        app = cat.FirstOrDefault(a => string.Equals(a.Package, old.AppPackage, StringComparison.OrdinalIgnoreCase));
+                    if (app == null)
+                        app = new AppInfo { Package = old.AppPackage, Label = old.AppLabel, IconFile = old.AppIconFile };
+                }
+                old.ReturnToPreviousMainOnClose = false;
+                StopSession(key, false);
+                await Task.Delay(300);
+                if (_closing || IsDisposed || FindDeviceById(dev.Id) == null) return false;
+                if (kind == "app" && app != null) BeginAppLoading(key);
+                ScrcpySession fresh = LaunchScrcpySession(dev, kind, kind == "app" ? app : null, key, serial);
+                _sessions[key] = fresh;
+                _states[dev.Id] = DeviceUiState.Online;
+            }
+            UpdateDeviceRow(dev.Id);
+            UpdateUiState();
+            return true;
+        }
         private async Task HandleConnectorRequestAsync(DeviceConfig dev, ConnectorState connector)
         {
             if (dev == null) return;
@@ -4108,18 +4167,23 @@ private void UpdateUiState()
                         if (!ok) reason = "close_failed";
                     }
                 }
-                else if (action == "sleep" || action == "shutdown")
-                {
-                    // Acknowledge first, then execute shortly afterwards from a
-                    // background task so the tablet receives the receipt before
-                    // the PC suspends or powers off. No countdown delay.
-                    ok = true;
-                    powerAction = action;
-                }
-                else
-                {
-                    reason = "bad_action";
-                }
+                                else if (action == "audio_computer" || action == "audio_tablet" || action == "audio_both")
+                                {
+                                    ok = await ApplyAudioModeFromTabletRequestAsync(dev, action);
+                                    if (!ok) reason = "audio_failed";
+                                }
+                                else if (action == "sleep" || action == "shutdown")
+                                {
+                                    // Acknowledge first, then execute shortly afterwards from a
+                                    // background task so the tablet receives the receipt before
+                                    // the PC suspends or powers off. No countdown delay.
+                                    ok = true;
+                                    powerAction = action;
+                                }
+                                else
+                                {
+                                    reason = "bad_action";
+                                }
             }
             catch (Exception ex)
             {
@@ -4130,13 +4194,15 @@ private void UpdateUiState()
             ScrcpySession screen = GetSession(ScreenKey(dev.Id));
             bool mirrorOpen = screen != null;
             bool fullscreen = mirrorOpen && IsWholeMirrorFullscreen(screen);
-            if (!mirrorOpen && action != "open" && action != "open_usb" && action != "close" && action != "sleep" && action != "shutdown") reason = "no_mirror";
+                        if (!mirrorOpen && action != "open" && action != "open_usb" && action != "close" && action != "sleep" && action != "shutdown"
+                            && action != "audio_computer" && action != "audio_tablet" && action != "audio_both") reason = "no_mirror";
             bool viaUsbNow = mirrorOpen && screen != null && UsbDeviceService.IsUsbSerial(screen.Serial);
             string ack = "SCRCPYPAD_ACK v1 seq=" + seq + " action=" + action
                 + " ok=" + (ok ? "1" : "0") + " mirror=" + (mirrorOpen ? "1" : "0")
                 + " fullscreen=" + (fullscreen ? "1" : "0")
-                + " viaUsb=" + (viaUsbNow ? "1" : "0")
-                + (reason.Length > 0 ? " reason=" + reason : "");
+                                + " viaUsb=" + (viaUsbNow ? "1" : "0")
+                                + " audio=" + (dev.Settings.AudioMode ?? "computer")
+                                + (reason.Length > 0 ? " reason=" + reason : "");
             _lastConnectorAck[dev.Id] = ack;
             SendConnectorUdpForDevice(dev, ack);
             AppLog.Write("Tablet request result: seq=" + seq + " action=" + action + " ok=" + ok

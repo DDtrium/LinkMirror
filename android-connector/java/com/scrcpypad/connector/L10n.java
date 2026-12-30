@@ -40,6 +40,16 @@ public final class L10n {
     }
 
     static {
+        MAP.put("投屏音频", "Audio Output");
+        MAP.put("仅电脑", "PC only");
+        MAP.put("仅设备", "Device only");
+        MAP.put("两边同时", "Both");
+        MAP.put("选择电脑端投屏声音输出（切换后自动重开投屏窗口）", "Choose where mirrored audio plays (reopens active windows)");
+        MAP.put("正在切换投屏音频，将自动重开投屏窗口…", "Switching audio — reopening active windows…");
+        MAP.put("当前音频：仅电脑（切换后自动重开投屏窗口）", "Audio: PC only (reopens active windows)");
+        MAP.put("当前音频：仅设备（切换后自动重开投屏窗口）", "Audio: Device only (reopens active windows)");
+        MAP.put("当前音频：两边同时（切换后自动重开投屏窗口）", "Audio: Both (reopens active windows)");
+        MAP.put("电脑端未能切换音频，请稍后重试", "PC failed to switch audio — retry later");
         MAP.put("电脑端已移除本设备并解除配对，已关闭网络 ADB", "Removed and unpaired by PC — network ADB closed");
         MAP.put("电脑端已移除本设备并解除配对，正在关闭网络 ADB…", "Removed and unpaired by PC — closing network ADB…");
         MAP.put("未配对加密连接；请到「连接」页点上方「配对码」配对", "Not paired — tap Pair Code above on Connect tab to pair");
