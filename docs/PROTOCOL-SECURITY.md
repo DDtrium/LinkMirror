@@ -15,6 +15,7 @@
 | 电脑端查询套接字 | UDP 临时源端口 | 电脑端 LinkMirror | 电脑向目标 `IP:47824` 发认证 QUERY，并在超时窗口内接收 App 的认证回复 |
 
 - **App 发起控制请求的节奏（保留原有已验证模型）**：App 按钮（整机投屏、USB 有线投屏、全屏、关闭、睡眠、关机、投屏音频切换）点击后先把 `pendingPcRequestAction` 记入内存并立即尝试触发交互；最迟在电脑下一次 `QueryConnectorState` 查询回复时，通过 `SCRCPYPAD_REQUEST` 信封捎带回电脑。电脑执行后向 App 发送 `SCRCPYPAD_ACK` 信封回执（含当前 `audio=computer|tablet|both` 档位，供 App 同步显示）。未收到 ACK 的请求会在每次查询回复中重复携带（电脑端通过内层 `seq` 去重，只执行一次并补发缓存 ACK）。
+- **音频档位双向同步**：电脑端发出的 `SCRCPYPAD_PC_STATE` 状态包携带 `audio=computer|tablet|both`；无论音频是在 App 遥控页还是电脑端「画面与音频设置」里修改，另一端都会主动同步显示（App 侧收到 `PC_STATE` 后刷新卡片，电脑侧收到 `REQUEST` 后同步设置下拉框）。失败/超时时 App 自动回滚待选档位。
 - **音频输出切换动作**：遥控页三档音频切换复用同一加密请求格式，对应 `action=audio_computer`（仅电脑播放）、`action=audio_tablet`（仅设备播放/电脑静音）、`action=audio_both`（两边同时播放），与既有 `seq` 去重和 ACK 回执机制完全一致；电脑端写盘并同步设置后，会自动关闭并重开该设备已打开的投屏窗口让音频设置立即生效，失败时回执 `reason=audio_failed`。
 - **DISCOVER 广播只用于配对发现**：电脑每 4 秒向 `255.255.255.255:47824` 以及已知设备 IP 发送明文 `SCRCPYPAD_DISCOVER v2 port=<port> auth=1`。App 收到后**只记录 `discoveredPcIp` 用于预填配对 IP**，绝不把它当成“已连接电脑”，也不修改投屏/全屏状态。
 

@@ -1736,9 +1736,10 @@ namespace ScrcpyManager
             _settingsSessionActive = false;
             _settingsSnapshot = null;
             if (_closeToTrayCheck != null && _config != null) _config.CloseToTray = _closeToTrayCheck.Checked;
-            SaveConfigSafe("settings-save");
-            UpdateUiState();
-            SetStatus("画面与音频设置已保存（重新打开对应投屏窗口后生效）。");
+                        SaveConfigSafe("settings-save");
+                        UpdateUiState();
+                        SendAudioStateToPhone(GetSelectedDevice());
+                        SetStatus("画面与音频设置已保存（重新打开对应投屏窗口后生效）。");
         }
         private void SyncModernSettingsFromBackings()
         {
@@ -3591,11 +3592,15 @@ private void UpdateUiState()
             dev.Settings.RestorePreviousMainOnClose = _restoreMainCheck.Checked;
             if (_turnScreenOffCheck != null) dev.Settings.TurnScreenOff = _turnScreenOffCheck.Checked;
             if (_stayAwakeCheck != null) dev.Settings.StayAwake = _stayAwakeCheck.Checked;
-            if (_showTouchesCheck != null) dev.Settings.ShowTouches = _showTouchesCheck.Checked;
-            _restoreMainCheck.Enabled = !_destroyAppCheck.Checked;
-            if (!_settingsSessionActive) SaveConfigSafe("settings");
-            SyncModernSettingsFromBackings();
-            UpdateUiState();
+                        if (_showTouchesCheck != null) dev.Settings.ShowTouches = _showTouchesCheck.Checked;
+                        _restoreMainCheck.Enabled = !_destroyAppCheck.Checked;
+                        if (!_settingsSessionActive)
+                        {
+                            SaveConfigSafe("settings");
+                            SendAudioStateToPhone(dev);
+                        }
+                        SyncModernSettingsFromBackings();
+                        UpdateUiState();
         }
         private async Task RefreshResidentTrayIconAfterLoadAsync()
         {
@@ -4593,8 +4598,8 @@ private void UpdateUiState()
             }
             string preferToken = IsPreferUsbLocalLocked(dev) ? (" preferUsb=" + (dev.PreferUsb ? "1" : "0") + " cmode=" + (dev.PreferUsb ? "usb" : "wifi")) : "";
             SendConnectorUdpForDevice(dev, ConnectorLinkedMessage);
-            SendConnectorUdpForDevice(dev, "SCRCPYPAD_PC_STATE v1 mirror=" + (mirrorOpen ? "1" : "0") + " fullscreen=" + (fullscreen ? "1" : "0")
-                + " viaUsb=" + (viaUsb ? "1" : "0") + preferToken);
+                        SendConnectorUdpForDevice(dev, "SCRCPYPAD_PC_STATE v1 mirror=" + (mirrorOpen ? "1" : "0") + " fullscreen=" + (fullscreen ? "1" : "0")
+                            + " viaUsb=" + (viaUsb ? "1" : "0") + " audio=" + (dev.Settings.AudioMode ?? "computer") + preferToken);
         }
 
         private bool IsPreferUsbLocalLocked(DeviceConfig dev)
@@ -4615,7 +4620,17 @@ private void UpdateUiState()
             catch { }
         }
 
-        private void MarkPreferUsbLocalOverride(DeviceConfig dev)
+                private void SendAudioStateToPhone(DeviceConfig dev)
+                {
+                    if (dev == null || string.IsNullOrEmpty(dev.Host)) return;
+                    try
+                    {
+                        string inner = "SCRCPYPAD_PC_STATE v1 audio=" + (dev.Settings.AudioMode ?? "computer");
+                        SendConnectorUdpForDevice(dev, inner);
+                    }
+                    catch { }
+                }
+                private void MarkPreferUsbLocalOverride(DeviceConfig dev)
         {
             if (dev != null) _preferUsbLocalLockUntilUtc[dev.Id] = DateTime.UtcNow.AddSeconds(8);
         }

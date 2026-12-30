@@ -105,7 +105,7 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
 - **Sub-second incremental app list refresh**: Persistent local pipe helper (`app_process` daemon, no network port opened) caches app icons and updates changed items in place.
 - **Boss key**: Press `Ctrl+Shift+B` globally to hide all mirror windows and the main window (press again or click the tray icon to restore).
 - **Redacted diagnostic bundle export**: Export a zip diagnostic report with LAN IPs, Windows username, USB serials, and key fields automatically masked for bug reports.
-- **Audio output control from the phone**: The companion app's Remote tab offers three audio-output modes (`PC only`, `Device only`, `Both`) sent over the signed pairing link; the PC saves the setting and **automatically reopens any active mirror windows** to apply it immediately (shared with the desktop Display & Audio settings).
+- **Audio output control from the phone**: The companion app's Remote tab offers three audio-output modes (`PC only`, `Device only`, `Both`) sent over the signed pairing link; the PC saves the setting and **automatically reopens any active mirror windows** to apply it immediately (shared with desktop Display & Audio settings — changes on either side push to the other automatically, with rollback on failure/timeout).
 - **Day / Night theme**: One-click switch between cloud-white day and deep-navy night palettes on both PC and Android App.
 - **Bilingual UI (Chinese / English)**: Built-in language toggle (`EN` / `中`) at the top right of both apps; follows OS language by default and remembers manual changes.
 
@@ -119,8 +119,8 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
 
 ### Download (Recommended)
 Get the latest files from [GitHub Releases](https://github.com/DDtrium/LinkMirror/releases):
-- **`LinkMirror-win-x64-v1.1.zip`**: Contains `LinkMirror.exe`, `LinkMirror.exe.sha256`, and an empty `ScrcpyManager-data/` folder. Unzip and run `LinkMirror.exe`. Settings, keys, and runtime cache are stored portably inside that sibling `ScrcpyManager-data/` directory (no registry writes). Verify integrity with `SHA256SUMS.txt` or the bundled `.sha256` file.
-- **`LinkMirrorConnector-v1.1.apk`** (optional): Install on phones/tablets that need one-tap network ADB or remote PC control.
+- **`LinkMirror-win-x64-v1.2.zip`**: Contains `LinkMirror.exe`, `LinkMirror.exe.sha256`, and an empty `ScrcpyManager-data/` folder. Unzip and run `LinkMirror.exe`. Settings, keys, and runtime cache are stored portably inside that sibling `ScrcpyManager-data/` directory (no registry writes). Verify integrity with `SHA256SUMS.txt` or the bundled `.sha256` file.
+- **`LinkMirrorConnector-v1.2.apk`** (optional): Install on phones/tablets that need one-tap network ADB or remote PC control.
 
 > **Windows SmartScreen**: The project does not use a paid code-signing certificate, so Windows may show a blue SmartScreen warning on first run. After verifying the file hash matches `SHA256SUMS.txt` from this repo's Release, click **"More info" → "Run anyway"**. On Android, allow installation from unknown sources only for this official APK.
 
@@ -132,7 +132,7 @@ Get the latest files from [GitHub Releases](https://github.com/DDtrium/LinkMirro
 3. LinkMirror lists the device with a `USB` badge. Click `Mirror Screen` or any app icon in the grid to mirror.
 
 #### Method B — Wi-Fi (Phone Shows Code, PC Types It)
-1. Install `LinkMirrorConnector-v1.1.apk` on the phone/tablet and open `LinkMirror`:
+1. Install `LinkMirrorConnector-v1.2.apk` on the phone/tablet and open `LinkMirror`:
    - **Root Auto (`Wi-Fi · Root Auto`)**: Grant Root (e.g. SukiSU) and tap `Connect` — it turns on network ADB (no popup is shown automatically, and unpaired PCs never auto-connect via ADB).
    - **Manual ADB (`Wi-Fi · Manual ADB`, Root-free)**: Follow the in-app guide to enable system **Wireless debugging**. If you only need system ADB pairing first, use **`Manual pair (non-Root)`** inside the PC's Add Device dialog to enter the system's pairing code.
 2. On the phone, read the large **6-digit pair code** in the `LAN Secure Pairing` dialog (open via the `Pair Code` button on the connection card; tap `Get a new pair code` for a fresh code).

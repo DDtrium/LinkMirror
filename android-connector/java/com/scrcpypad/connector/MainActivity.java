@@ -2849,9 +2849,14 @@ pcMirrorOpen = false;
                 String mirrorValue = tokenValue(inner, "mirror");
                 String fullscreenValue = tokenValue(inner, "fullscreen");
                 String viaUsbValue = tokenValue(inner, "viaUsb");
-                String preferUsbToken = tokenValue(inner, "preferUsb");
-                String cmodeToken = tokenValue(inner, "cmode");
-                if (mirrorValue != null) pcMirrorOpen = "1".equals(mirrorValue);
+                                String preferUsbToken = tokenValue(inner, "preferUsb");
+                                String cmodeToken = tokenValue(inner, "cmode");
+                                String pcAudioToken = tokenValue(inner, "audio");
+                                if (pcAudioToken != null && ("computer".equals(pcAudioToken) || "tablet".equals(pcAudioToken) || "both".equals(pcAudioToken))) {
+                                    audioModeUi = pcAudioToken;
+                                    if (!pendingPcRequestAction.startsWith("audio_")) audioModePending = "";
+                                }
+                                if (mirrorValue != null) pcMirrorOpen = "1".equals(mirrorValue);
                 if (fullscreenValue != null) pcFullscreen = "1".equals(fullscreenValue);
                 if (viaUsbValue != null) pcViaUsb = "1".equals(viaUsbValue);
                 if ("1".equals(preferUsbToken) || "0".equals(preferUsbToken)) {

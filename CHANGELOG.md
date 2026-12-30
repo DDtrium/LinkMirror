@@ -2,6 +2,16 @@
 
 本项目遵循 [语义化版本（Semantic Versioning）](https://semver.org/lang/zh-CN/) 规范与 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的编排格式。
 
+## [1.2] - 2026-12-30
+
+> Android 端 `versionName="1.2"`、`versionCode=14`。与 v1.0 / v1.1 使用**同一签名证书**，可直接覆盖安装升级，App 内配对密钥与数据全部保留；电脑端与 App 配对协议完全兼容。
+
+### 新增：App 遥控页投屏音频输出切换（双端同步）
+- **App「遥控」页新增「投屏音频」卡片**：三档胶囊按钮「仅电脑 / 仅设备 / 两边同时」（英文 `PC only / Device only / Both`），选中态高亮，与电脑端「画面与音频设置」共用同一设置。
+- **加密遥控链路扩展 `audio_computer` / `audio_tablet` / `audio_both` 三个动作**，复用既有 `seq` 去重与 ACK 回执；电脑端写盘、同步设置下拉框，并**自动关闭重开该设备所有已打开的投屏窗口让音频立即生效**。
+- **真正的双向同步**：电脑端 `SCRCPYPAD_PC_STATE` 携带 `audio=` 档位，无论从 App 还是电脑端 GUI 修改音频，另一端都会主动同步显示；失败或超时 App 自动回滚选中态。
+- 中英文界面文案、协议安全文档（`docs/PROTOCOL-SECURITY.md`）与两版 README 已同步更新。
+
 ## [1.1] - 2026-12-28
 
 > Android 端 `versionName="1.1"`、`versionCode=13`。与 v1.0 使用同一签名证书，可直接覆盖安装升级，App 内配对密钥与数据全部保留。电脑端与 App 配对协议不变，v1.0 与 v1.1 可互相配对使用。
