@@ -38,9 +38,13 @@ LinkMirror 就是为这些场景设计的。电脑端程序本身**完全不需�
 
 「连镜助手」App 采用底部三栏导航（**连接 / 遥控 / 设置**），手机端常用操作一屏直达，不用来回长滑：
 
-| 连接页（顶部含「配对码」配对入口） | 遥控页（投屏、音频与电源集中一屏） |
-| --- | --- |
-| ![App 连接页](docs/images/app-connect-day.png) | ![App 遥控页](docs/images/app-remote-day.png) |
+**连接页（顶部含「配对码」配对入口）**
+
+![App 连接页](docs/images/app-connect-day.png)
+
+**遥控页（投屏、音频与电源集中一屏）**
+
+![App 遥控页](docs/images/app-remote-day.png)
 
 App 端「配对码」弹窗（点连接卡上的「配对码」按钮打开，出示本机 6 位配对码给电脑输入，配对成功后 1 秒自动关闭）：
 

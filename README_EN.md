@@ -38,9 +38,15 @@ Both the desktop app and the companion app include a **Simplified Chinese / Engl
 
 Both apps also include a **Day / Night dual theme** (cloud-white day palette and deep-navy night palette, toggled at the top right and remembered automatically). Night-mode screenshots are omitted here.
 
-| Companion App (Connect Tab) | Pair-Code Dialog |
-| --- | --- |
-| ![App connect tab (English)](docs/images/app-connect-day-en.png) | <div align="center"><img src="docs/images/app-pair-guide-day-en.png" width="640" alt="Pair code dialog (English)" /></div> |
+**Companion App — Connect Tab**
+
+![App connect tab (English)](docs/images/app-connect-day-en.png)
+
+**Pair-Code Dialog**
+
+<div align="center">
+<img src="docs/images/app-pair-guide-day-en.png" width="640" alt="Pair code dialog (English)" />
+</div>
 
 ## Key Features
 
