@@ -25,9 +25,11 @@ body:
     attributes:
       label: 软件版本
       description: 可在「关于 / 日志环境信息」或 App 内查看，GitHub Release 下载的版本号
-      options:
-        - v1.0
-        - 自行源码构建（main 分支最新）
+            options:
+              - v1.2（最新）
+              - v1.1
+              - v1.0
+              - 自行源码构建（main 分支最新）
     validations:
       required: true
   - type: input
@@ -53,7 +55,7 @@ body:
     attributes:
       label: 相关日志或截图
       description: |
-        推荐在电脑端打开「查看日志」→ 点击左上角「导出诊断报告」，把生成的脱敏 zip 上传到本 Issue（上传前可自行解压确认脱敏符合预期）。也可以直接贴相关日志片段或截图。
+        推荐在电脑端打开「查看日志」→ 点击右上角「导出诊断报告」，把生成的脱敏 zip 上传到本 Issue（上传前可自行解压确认脱敏符合预期）。也可以直接贴相关日志片段或截图。
       render: text
   - type: checkboxes
     id: safety

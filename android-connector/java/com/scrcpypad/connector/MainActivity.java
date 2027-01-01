@@ -1395,7 +1395,7 @@ private volatile long lastGuardRefreshAtMs = 0L;
         tipsHeader.setOnClickListener(tipsToggle);
         tipsToggleText.setOnClickListener(tipsToggle);
         tipsSummary.setOnClickListener(tipsToggle);
-        TextView footer = makeText("连镜助手 v1.0 · LinkMirror\n局域网遥控采用配对加密认证；经典 ADB 端口为明文协议，仅在可信网络开启。", 12, COLOR_MUTED, false);
+        TextView footer = makeText("连镜助手 v1.2 · LinkMirror\n局域网遥控采用配对加密认证；经典 ADB 端口为明文协议，仅在可信网络开启。", 12, COLOR_MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setLineSpacing(dp(4), 1.1f);
         // 第 1 页「连接」：Hero 状态大卡 + 首次连接引导（紧随 Hero 首屏可见）+ 实时状态

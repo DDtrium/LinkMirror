@@ -1,6 +1,6 @@
-# ScrcpyPad 应用级音频隔离补丁（scrcpy 5.1 服务端）
+# LinkMirror（连镜）应用级音频隔离补丁（scrcpy 5.1 服务端）
 
-这个目录是 ScrcpyPad 对 scrcpy 5.1 **服务端**的最小改动，客户端 `scrcpy.exe`
+这个目录是 LinkMirror（连镜）对 scrcpy 5.1 **服务端**的最小改动，客户端 `scrcpy.exe`
 保持官方 5.1 原样。目标是只捕获被投屏应用的音频，而不是整机全部播放音频。
 
 ## 文件
@@ -21,14 +21,14 @@
 4. 没有新增客户端参数，也没有改变官方客户端的任何行为；`--vd-name` 本来就是
    scrcpy 5.1 会从客户端传给服务端的 `--new-display` 参数。
 
-ScrcpyPad 对应用窗口传：
+LinkMirror 对应用窗口传（注：`ScrcpyPadAudio` 等内部标记沿用历史命名，不影响对外品牌名称）：
 
 - 所有音频模式：`--vd-name=ScrcpyPadAudio=<package>`；
-- 音频设置为“电脑”：额外传 `--audio-source=playback`（不 `--audio-dup`，仅目标
-  应用送到电脑，平板端目标应用静音）；
-- “电脑 + 平板”：依赖原有 `--audio-dup`（客户端自动切 `playback`，目标应用
-  在电脑和平板同时发声）；
-- “仅平板”：原有 `--no-audio`，不捕获。
+- 音频设置为「仅电脑播放」：额外传 `--audio-source=playback`（不 `--audio-dup`，仅目标
+  应用送到电脑，设备端目标应用静音）；
+- 「两边同时播放」：依赖原有 `--audio-dup`（客户端自动切 `playback`，目标应用
+  在电脑和设备同时发声）；
+- 「仅设备播放」：原有 `--no-audio`，不捕获。
 
 整机窗口不传上述 `vd_name` 标记，保持官方 5.1 的整机音频行为不变。
 

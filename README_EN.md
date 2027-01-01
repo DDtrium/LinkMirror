@@ -40,7 +40,7 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
 
 | Companion App (Connect Tab) | Pair-Code Dialog |
 | --- | --- |
-| ![App connect tab (English)](docs/images/app-connect-day-en.png) | <div align="center"><img src="docs/images/app-pair-guide-day-en.png" width="280" alt="Pair code dialog (English)" /></div> |
+| ![App connect tab (English)](docs/images/app-connect-day-en.png) | <div align="center"><img src="docs/images/app-pair-guide-day-en.png" width="640" alt="Pair code dialog (English)" /></div> |
 
 ## Key Features
 
@@ -98,6 +98,7 @@ Both apps also include a **Day / Night dual theme** (cloud-white day palette and
   - Left panel has explicit **`Add Device`** and **`Remove`** buttons (right-click removal also works). Deleting a device on the PC notifies the phone first before removing the local key.
   - Disconnecting and unpairing in the phone app clears phone keys and the firewall chain, **turns off Root TCP ADB (5555) and the system Wireless Debugging switch (`adb_wifi_enabled`) when rooted**, and sends pre-signed encrypted unbind packets to the PC so the PC also deletes the key and removes the device from the list — no one-sided leftover pairings.
 - **USB mode connection lockdown**: Switching to USB mode on a rooted phone automatically turns off leftover Wi-Fi ADB listeners so only USB is used. USB broadcast-based mode sync uses a signature-permission-protected receiver (`android:permission.DUMP`) reachable only via local `adb shell`, never over the network.
+- **No auto ADB connect for unpaired devices**: LAN discovery only probes TCP ports — only paired (trusted) devices are auto-connected via `adb connect`. Removing a device on the PC also runs `adb disconnect`; when the last paired PC is removed, the phone closes Root network ADB (5555) automatically.
 - **ADB vs App pairing keys (honest security boundary)**: Android's native `adb_keys` RSA trust database is separate from LinkMirror's pairing keys. Unpairing clears LinkMirror keys, whitelist rules, and Wi-Fi listeners (when Root is available), but never wipes system `adb_keys` (wiping it would force USB debugging re-authorization too). Also see [`docs/PROTOCOL-SECURITY.md`](docs/PROTOCOL-SECURITY.md).
 
 ### 6. Desktop-Friendly Extras

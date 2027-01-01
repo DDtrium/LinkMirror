@@ -1,6 +1,6 @@
 # LinkMirror 局域网控制协议与安全白皮书（v2）
 
-> 适用版本：LinkMirror v1.0 及以上（电脑端） + 连镜助手 v1.0 及以上（安卓 App）。
+> 适用版本：LinkMirror v1.2 及以上（电脑端） + 连镜助手 v1.2 及以上（安卓 App）；`PAIR2` 配对与 v2 信封格式自 v1.0 起保持兼容。
 > 本文档精确描述当前源码实现（`src/SecureEnvelope.cs`、`src/ConnectorSecurity.cs`、`android-connector/java/.../SecureEnvelope.java`）。修改协议时**必须同步修改本文档**。
 
 ## 0. 关于字符串前缀的说明
@@ -11,7 +11,7 @@
 | 角色 | 协议与端口 | 监听方 | 用途 |
 | --- | --- | --- | --- |
 | App UDP 服务端口 | UDP `47824`（`SO_REUSEADDR=true`） | 安卓「连镜助手」App | 接收电脑的认证查询、认证状态推送、认证回执；以及明文 `DISCOVER` 发现广播 |
-| 电脑端解绑/通知接收端口 | UDP `47823`（**独占绑定** `ExclusiveAddressUse=true`、`ReuseAddress=false`） | 电脑端 LinkMirror | 接收 App 发来的加密解绑通知（`PHONE_UNPAIR`）并触发本端同步删除密钥与移出列表；`PAIR2` 配对本身不走此端口 |
+| 电脑端解绑/通知接收端口 | UDP `47823`（**独占绑定** `ExclusiveAddressUse=true`、`ReuseAddress=false`） | 电脑端 LinkMirror | 接收 App 发来的加密解绑通知（`PHONE_UNPAIR`）并触发本端同步删除密钥与移出列表；`PAIR2` 配对本身不走此端口。套接字不可被子进程继承（`SetHandleInformation` 清除 `HANDLE_FLAG_INHERIT`），避免 `adb.exe`/`scrcpy.exe` 持有句柄导致主程序重启后端口被占用；绑定失败自动重试 |
 | 电脑端查询套接字 | UDP 临时源端口 | 电脑端 LinkMirror | 电脑向目标 `IP:47824` 发认证 QUERY，并在超时窗口内接收 App 的认证回复 |
 
 - **App 发起控制请求的节奏（保留原有已验证模型）**：App 按钮（整机投屏、USB 有线投屏、全屏、关闭、睡眠、关机、投屏音频切换）点击后先把 `pendingPcRequestAction` 记入内存并立即尝试触发交互；最迟在电脑下一次 `QueryConnectorState` 查询回复时，通过 `SCRCPYPAD_REQUEST` 信封捎带回电脑。电脑执行后向 App 发送 `SCRCPYPAD_ACK` 信封回执（含当前 `audio=computer|tablet|both` 档位，供 App 同步显示）。未收到 ACK 的请求会在每次查询回复中重复携带（电脑端通过内层 `seq` 去重，只执行一次并补发缓存 ACK）。
@@ -105,13 +105,13 @@ SCRCPYPAD_PAIR2_REQ v1 code=<6位数字> nonce=<24位hex>
 | 方向 | 内层报文格式 | 说明 |
 | --- | --- | --- |
 | 电脑 → App | `SCRCPYPAD_QUERY v1` | 认证轮询查询 |
-| 电脑 → App | `SCRCPYPAD_PC_REVOKE v1` | 电脑端主动解绑同步通知：电脑左栏「删除设备」或右键移除在删除本机密钥前发送；App 验签通过后删除对应 `kid` 配对密钥、清理防火墙白名单并复位连接状态 |
+| 电脑 → App | `SCRCPYPAD_PC_REVOKE v1` | 电脑端主动解绑同步通知：电脑左栏「删除设备」或右键移除在删除本机密钥前发送；App 验签通过后删除对应 `kid` 配对密钥、清理防火墙白名单并复位连接状态；若本机已无其它已配对电脑且具备 Root 权限，还会自动关闭网络 ADB（清空 `service.adb.tcp.port` 并重启 adbd），与手动解绑行为一致（v1.1+） |
 | App → 电脑 | `SCRCPYPAD_PHONE_UNPAIR v1`（发送至电脑 UDP `47823`） | App 端「断开并解除配对」主动解绑通知：App 在清除本机密钥与防火墙前预签名 10 个加密信封按间隔发出；电脑验签通过后同步删除该 `kid` 密钥、关闭会话并把设备移出列表 |
-| App → 电脑 | `SCRCPYPAD_REQUEST v1 seq=<long> action=<[a-z_]+>` | 控制请求；合法 `action` 含 `open`、`open_usb`、`close`、`fullscreen_toggle`、`sleep`、`shutdown` |
+| App → 电脑 | `SCRCPYPAD_REQUEST v1 seq=<long> action=<[a-z_]+>` | 控制请求；合法 `action` 含 `open`、`open_usb`、`close`、`fullscreen_toggle`、`sleep`、`shutdown`、`audio_computer`、`audio_tablet`、`audio_both` |
 | App → 电脑 | `SCRCPYPAD_STATE v1 port=<port> epoch=<epoch> active=<0\|1> usb=<0\|1> preferUsb=<0\|1> cmode=<usb\|wifi_root\|wifi_adb>` | 网络 ADB 状态、USB 数据线状态与当前连接方式同步（`cmode` 指示手机 App 选择的 Root / ADB 手动 / USB 连接方式） |
 | 电脑 → App | `SCRCPYPAD_PC_LINKED v1` | 已连接通知 |
-| 电脑 → App | `SCRCPYPAD_PC_STATE v1 mirror=<0\|1> fullscreen=<0\|1> viaUsb=<0\|1> [preferUsb=<0\|1> cmode=<usb\|wifi>]` | 整机窗口状态与连接通道切换请求（点电脑切换按钮时带 `preferUsb`/`cmode`，手机验签后同步切换 `connectionMode`） |
-| 电脑 → App | `SCRCPYPAD_ACK v1 seq=<long> action=<act> ok=<0\|1> mirror=<0\|1> fullscreen=<0\|1> viaUsb=<0\|1> [reason=<原因>]` | 指令执行回执；`reason` 包含 `no_mirror`、`open_failed`、`no_usb`、`fullscreen_failed`、`close_failed` 等 |
+| 电脑 → App | `SCRCPYPAD_PC_STATE v1 mirror=<0\|1> fullscreen=<0\|1> viaUsb=<0\|1> audio=<computer\|tablet\|both> [preferUsb=<0\|1> cmode=<usb\|wifi>]` | 整机窗口状态、投屏音频档位与连接通道切换请求（点电脑切换按钮时带 `preferUsb`/`cmode`，手机验签后同步切换 `connectionMode`）；单独同步时也会发送仅含 `audio=<档位>` 或 `preferUsb`/`cmode` 的 `SCRCPYPAD_PC_STATE v1` |
+| 电脑 → App | `SCRCPYPAD_ACK v1 seq=<long> action=<act> ok=<0\|1> mirror=<0\|1> fullscreen=<0\|1> viaUsb=<0\|1> audio=<computer\|tablet\|both> [reason=<原因>]` | 指令执行回执；`reason` 包含 `no_mirror`、`open_failed`、`no_usb`、`fullscreen_failed`、`close_failed`、`audio_failed` 等 |
 
 - **ACK 补发的 Nonce 细节**：电脑缓存的是**内层** `ack` 字符串；重发补发时会重新调用 `WrapForDevice` 生成**新的外层 nonce**，所以能通过 App 的防重放检查，同时电脑本身靠内层 `seq` 去重不会把同一个动作执行两遍。
 - **电源动作**：只有验签通过且通过严格模式/配对检查的请求才会走到 `sleep` / `shutdown` 分支；ACK 先行发送后再延迟执行（原有设计保留，确保电脑休眠前 App 能收到回执）。环境变量 `SCRCPYPAD_POWER_DRYRUN=1` 只用于开发者测试，强制只记日志不执行电源命令。
@@ -154,5 +154,5 @@ SCRCPYPAD_PAIR2_REQ v1 code=<6位数字> nonce=<24位hex>
 2. **配对窗口内的离线字典攻击**：6 位数字码本身熵较低。如果攻击者恰好在某次配对进行时抓到 `SCRCPYPAD_PAIR2_OK` 报文（包含公开 `salt` 和 `proof`），理论上可离线枚举 100 万种 6 位码 × 10,000 轮 SHA-256 去试出那次配对码——**但由于配对码在使用一次后已立即作废，离线猜出旧配对码也无法直接用它重新登录**。缓解建议：
    - 尽量在可信的家庭/个人局域网配对，或配合 USB 有线连接；
    - 不要在公开咖啡馆/机场 Wi-Fi 下做配对。
-3. **ADB TCP 自身的安全边界与 Root 白名单**：ADB over TCP 是安卓原生协议，本项目的加密信封**不会加密 ADB 数据流**，ADB 本身仍依赖安卓系统 RSA 公钥（`adb_keys`）授权保护。**注意区分两套账本**：App「解除配对 / 电脑删除设备」删除的是 App 配对密钥（`kid`）与防火墙白名单，不会清空安卓系统全局的 RSA 授权文件 `/data/misc/adb/adb_keys`（因为该文件与 USB 调试共用，清空会让 USB 也重新要求授权）。为了在网络层保护 ADB 端口不被局域网陌生人探测或滥用，Root 模式下 App 使用内核 `iptables` `LM_GUARD` 白名单**只放行已配对电脑的局域网 IP**（其他来源一律 DROP），并在「断开并解除配对」时同时关闭 Root 网络 ADB 端口与系统「无线调试」开关。如果电脑曾经通过 USB 授权过这台手机（在系统 `adb_keys` 中有 RSA 公钥），那么在**无 Root 或未挂白名单**且无线调试端口开着的情况下，该已授权电脑仍可凭系统 RSA 授权直连 ADB——这是 Android 原生调试设计，不属 App 配对密钥泄露。
+3. **ADB TCP 自身的安全边界与 Root 白名单**：ADB over TCP 是安卓原生协议，本项目的加密信封**不会加密 ADB 数据流**，ADB 本身仍依赖安卓系统 RSA 公钥（`adb_keys`）授权保护。**注意区分两套账本**：App「解除配对 / 电脑删除设备」删除的是 App 配对密钥（`kid`）与防火墙白名单，不会清空安卓系统全局的 RSA 授权文件 `/data/misc/adb/adb_keys`（因为该文件与 USB 调试共用，清空会让 USB 也重新要求授权）。为了在网络层保护 ADB 端口不被局域网陌生人探测或滥用，Root 模式下 App 使用内核 `iptables` `LM_GUARD` 白名单**只放行已配对电脑的局域网 IP**（其他来源一律 DROP），并在「断开并解除配对」时同时关闭 Root 网络 ADB 端口与系统「无线调试」开关。如果电脑曾经通过 USB 授权过这台手机（在系统 `adb_keys` 中有 RSA 公钥），那么在**无 Root 或未挂白名单**且无线调试端口开着的情况下，该已授权电脑仍可凭系统 RSA 授权直连 ADB——这是 Android 原生调试设计，不属 App 配对密钥泄露。**自 v1.1 起**：电脑端扫描与后台轮询对未配对设备只做纯 TCP 端口探测（`ProbeTcpOnly`），绝不自动执行 `adb connect`；电脑端删除设备与手机端解绑均会断开底层 ADB，手机端在无其它已配对电脑且 Root 可用时会自动关闭网络 ADB（5555）。
 4. **已 Root 安卓设备上的本机恶意 Root 软件**：如果攻击者已经在你的平板上拿到了 Root 权限，它可以读取 App 私有目录里的密钥。本机制防的是**局域网内其他主机**的远程盗用，不防本机已被 Root 完全控制的场景。

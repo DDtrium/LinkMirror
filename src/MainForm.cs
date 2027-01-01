@@ -9134,7 +9134,7 @@ private void UpdateUiState()
                     foreach (ScrcpySession s in _sessions.Values)
                         sessions.Add("kind=" + s.Kind + " serialType=" + (UsbDeviceService.IsUsbSerial(s.Serial) ? "USB" : "Network") + " pid=" + (s.Process != null ? s.Process.Id : 0));
                     string extraInfo = "scrcpy version: " + QueryVersionSafe(RuntimeManager.ScrcpyExe) + "; adb version: " + QueryVersionSafe(RuntimeManager.AdbExe);
-                    string written = DiagnosticsService.ExportDiagnosticZip(sfd.FileName, "1.1", _config, _config.Devices, sessions, extraInfo);
+                    string written = DiagnosticsService.ExportDiagnosticZip(sfd.FileName, "1.2", _config, _config.Devices, sessions, extraInfo);
                     SetStatus("诊断报告已导出：" + written);
                     MessageBox.Show(this, "诊断报告已导出：\n" + written + "\n\n已自动打码内网 IP、Windows 用户名、USB 序列号与配对密钥字段。\n上传到 GitHub Issue 前你可以先解压看一眼内容。",
                         "导出完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
